@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc"><title id="title">Why matching frequencies accumulate</title><desc id="desc">A toy aligned on-bin example compares the same recorded cosine with matching and nonmatching cosine references. Signed products add to 16 in the matching case and cancel to zero in the nonmatching case over 32 samples. Running sums make the accumulation visible.</desc><style>text{font-family:Arial,Helvetica,sans-serif;fill:#183840}.title{font-size:39px;font-weight:700}.sub{font-size:21px;fill:#5a7178}.heading{font-size:27px;font-weight:700}.label{font-size:22px;font-weight:700}.small{font-size:19px;fill:#5a7178}.axis{stroke:#cbdcde;stroke-width:1.4}.signal{fill:none;stroke:#087f83;stroke-width:3}.ref{fill:none;stroke:#c67d3b;stroke-width:2.5;stroke-dasharray:7 5}.sum{fill:none;stroke:#244e82;stroke-width:3}</style><rect width="1600" height="900" fill="white"/>
+<text x="60" y="75" class="title">Why matching frequencies accumulate</text>
+<text x="60" y="114" class="sub">Toy example: 32 samples · rectangular window · tones exactly on DFT bins</text>
+<rect x="60" y="150" width="720" height="650" rx="16" fill="#f8fbfb" stroke="#cbdcde" stroke-width="2"/>
+<text x="85" y="190" class="heading">Same frequency · aligned phase</text>
+<text x="85" y="234" class="label">1  Overlay the recording and reference</text>
+<path d="M105 307H735" class="axis"/>
+<path d="M105.00,259.00 L125.32,267.09 L145.65,288.63 L165.97,316.36 L186.29,340.94 L206.61,354.08 L226.94,351.35 L247.26,333.67 L267.58,307.00 L287.90,280.33 L308.23,262.65 L328.55,259.92 L348.87,273.06 L369.19,297.64 L389.52,325.37 L409.84,346.91 L430.16,355.00 L450.48,346.91 L470.81,325.37 L491.13,297.64 L511.45,273.06 L531.77,259.92 L552.10,262.65 L572.42,280.33 L592.74,307.00 L613.06,333.67 L633.39,351.35 L653.71,354.08 L674.03,340.94 L694.35,316.36 L714.68,288.63 L735.00,267.09" class="signal"/>
+<path d="M105.00,259.00 L125.32,267.09 L145.65,288.63 L165.97,316.36 L186.29,340.94 L206.61,354.08 L226.94,351.35 L247.26,333.67 L267.58,307.00 L287.90,280.33 L308.23,262.65 L328.55,259.92 L348.87,273.06 L369.19,297.64 L389.52,325.37 L409.84,346.91 L430.16,355.00 L450.48,346.91 L470.81,325.37 L491.13,297.64 L511.45,273.06 L531.77,259.92 L552.10,262.65 L572.42,280.33 L592.74,307.00 L613.06,333.67 L633.39,351.35 L653.71,354.08 L674.03,340.94 L694.35,316.36 L714.68,288.63 L735.00,267.09" class="ref"/>
+<text x="85" y="407" class="label">2  Multiply each sample pair</text>
+<path d="M105 482H735" class="axis"/>
+<path d="M105.00 482V434.00" stroke="#087f83" stroke-width="3"/><circle cx="105.00" cy="434.00" r="3.5" fill="#087f83"/>
+<path d="M125.32 482V448.82" stroke="#087f83" stroke-width="3"/><circle cx="125.32" cy="448.82" r="3.5" fill="#087f83"/>
+<path d="M145.65 482V474.97" stroke="#087f83" stroke-width="3"/><circle cx="145.65" cy="474.97" r="3.5" fill="#087f83"/>
+<path d="M165.97 482V480.17" stroke="#087f83" stroke-width="3"/><circle cx="165.97" cy="480.17" r="3.5" fill="#087f83"/>
+<path d="M186.29 482V458.00" stroke="#087f83" stroke-width="3"/><circle cx="186.29" cy="458.00" r="3.5" fill="#087f83"/>
+<path d="M206.61 482V435.83" stroke="#087f83" stroke-width="3"/><circle cx="206.61" cy="435.83" r="3.5" fill="#087f83"/>
+<path d="M226.94 482V441.03" stroke="#087f83" stroke-width="3"/><circle cx="226.94" cy="441.03" r="3.5" fill="#087f83"/>
+<path d="M247.26 482V467.18" stroke="#087f83" stroke-width="3"/><circle cx="247.26" cy="467.18" r="3.5" fill="#087f83"/>
+<path d="M267.58 482V482.00" stroke="#087f83" stroke-width="3"/><circle cx="267.58" cy="482.00" r="3.5" fill="#087f83"/>
+<path d="M287.90 482V467.18" stroke="#087f83" stroke-width="3"/><circle cx="287.90" cy="467.18" r="3.5" fill="#087f83"/>
+<path d="M308.23 482V441.03" stroke="#087f83" stroke-width="3"/><circle cx="308.23" cy="441.03" r="3.5" fill="#087f83"/>
+<path d="M328.55 482V435.83" stroke="#087f83" stroke-width="3"/><circle cx="328.55" cy="435.83" r="3.5" fill="#087f83"/>
+<path d="M348.87 482V458.00" stroke="#087f83" stroke-width="3"/><circle cx="348.87" cy="458.00" r="3.5" fill="#087f83"/>
+<path d="M369.19 482V480.17" stroke="#087f83" stroke-width="3"/><circle cx="369.19" cy="480.17" r="3.5" fill="#087f83"/>
+<path d="M389.52 482V474.97" stroke="#087f83" stroke-width="3"/><circle cx="389.52" cy="474.97" r="3.5" fill="#087f83"/>
+<path d="M409.84 482V448.82" stroke="#087f83" stroke-width="3"/><circle cx="409.84" cy="448.82" r="3.5" fill="#087f83"/>
+<path d="M430.16 482V434.00" stroke="#087f83" stroke-width="3"/><circle cx="430.16" cy="434.00" r="3.5" fill="#087f83"/>
+<path d="M450.48 482V448.82" stroke="#087f83" stroke-width="3"/><circle cx="450.48" cy="448.82" r="3.5" fill="#087f83"/>
+<path d="M470.81 482V474.97" stroke="#087f83" stroke-width="3"/><circle cx="470.81" cy="474.97" r="3.5" fill="#087f83"/>
+<path d="M491.13 482V480.17" stroke="#087f83" stroke-width="3"/><circle cx="491.13" cy="480.17" r="3.5" fill="#087f83"/>
+<path d="M511.45 482V458.00" stroke="#087f83" stroke-width="3"/><circle cx="511.45" cy="458.00" r="3.5" fill="#087f83"/>
+<path d="M531.77 482V435.83" stroke="#087f83" stroke-width="3"/><circle cx="531.77" cy="435.83" r="3.5" fill="#087f83"/>
+<path d="M552.10 482V441.03" stroke="#087f83" stroke-width="3"/><circle cx="552.10" cy="441.03" r="3.5" fill="#087f83"/>
+<path d="M572.42 482V467.18" stroke="#087f83" stroke-width="3"/><circle cx="572.42" cy="467.18" r="3.5" fill="#087f83"/>
+<path d="M592.74 482V482.00" stroke="#087f83" stroke-width="3"/><circle cx="592.74" cy="482.00" r="3.5" fill="#087f83"/>
+<path d="M613.06 482V467.18" stroke="#087f83" stroke-width="3"/><circle cx="613.06" cy="467.18" r="3.5" fill="#087f83"/>
+<path d="M633.39 482V441.03" stroke="#087f83" stroke-width="3"/><circle cx="633.39" cy="441.03" r="3.5" fill="#087f83"/>
+<path d="M653.71 482V435.83" stroke="#087f83" stroke-width="3"/><circle cx="653.71" cy="435.83" r="3.5" fill="#087f83"/>
+<path d="M674.03 482V458.00" stroke="#087f83" stroke-width="3"/><circle cx="674.03" cy="458.00" r="3.5" fill="#087f83"/>
+<path d="M694.35 482V480.17" stroke="#087f83" stroke-width="3"/><circle cx="694.35" cy="480.17" r="3.5" fill="#087f83"/>
+<path d="M714.68 482V474.97" stroke="#087f83" stroke-width="3"/><circle cx="714.68" cy="474.97" r="3.5" fill="#087f83"/>
+<path d="M735.00 482V448.82" stroke="#087f83" stroke-width="3"/><circle cx="735.00" cy="448.82" r="3.5" fill="#087f83"/>
+<text x="85" y="580" class="label">3  Add the signed products</text>
+<path d="M105 722H735" class="axis"/>
+<path d="M105.00,716.00 L125.32,711.85 L145.65,710.97 L165.97,710.74 L186.29,707.74 L206.61,701.97 L226.94,696.85 L247.26,695.00 L267.58,695.00 L287.90,693.15 L308.23,688.03 L328.55,682.26 L348.87,679.26 L369.19,679.03 L389.52,678.15 L409.84,674.00 L430.16,668.00 L450.48,663.85 L470.81,662.97 L491.13,662.74 L511.45,659.74 L531.77,653.97 L552.10,648.85 L572.42,647.00 L592.74,647.00 L613.06,645.15 L633.39,640.03 L653.71,634.26 L674.03,631.26 L694.35,631.03 L714.68,630.15 L735.00,626.00" class="sum"/>
+<text x="85" y="770" class="label">Real total = 16 → strong match</text>
+<rect x="820" y="150" width="720" height="650" rx="16" fill="#f8fbfb" stroke="#cbdcde" stroke-width="2"/>
+<text x="845" y="190" class="heading">Different frequencies</text>
+<text x="845" y="234" class="label">1  Overlay the recording and reference</text>
+<path d="M865 307H1495" class="axis"/>
+<path d="M865.00,259.00 L885.32,267.09 L905.65,288.63 L925.97,316.36 L946.29,340.94 L966.61,354.08 L986.94,351.35 L1007.26,333.67 L1027.58,307.00 L1047.90,280.33 L1068.23,262.65 L1088.55,259.92 L1108.87,273.06 L1129.19,297.64 L1149.52,325.37 L1169.84,346.91 L1190.16,355.00 L1210.48,346.91 L1230.81,325.37 L1251.13,297.64 L1271.45,273.06 L1291.77,259.92 L1312.10,262.65 L1332.42,280.33 L1352.74,307.00 L1373.06,333.67 L1393.39,351.35 L1413.71,354.08 L1434.03,340.94 L1454.35,316.36 L1474.68,288.63 L1495.00,267.09" class="signal"/>
+<path d="M865.00,259.00 L885.32,280.33 L905.65,325.37 L925.97,354.08 L946.29,340.94 L966.61,297.64 L986.94,262.65 L1007.26,267.09 L1027.58,307.00 L1047.90,346.91 L1068.23,351.35 L1088.55,316.36 L1108.87,273.06 L1129.19,259.92 L1149.52,288.63 L1169.84,333.67 L1190.16,355.00 L1210.48,333.67 L1230.81,288.63 L1251.13,259.92 L1271.45,273.06 L1291.77,316.36 L1312.10,351.35 L1332.42,346.91 L1352.74,307.00 L1373.06,267.09 L1393.39,262.65 L1413.71,297.64 L1434.03,340.94 L1454.35,354.08 L1474.68,325.37 L1495.00,280.33" class="ref"/>
+<text x="845" y="407" class="label">2  Multiply each sample pair</text>
+<path d="M865 482H1495" class="axis"/>
+<path d="M865.00 482V434.00" stroke="#087f83" stroke-width="3"/><circle cx="865.00" cy="434.00" r="3.5" fill="#087f83"/>
+<path d="M885.32 482V459.83" stroke="#087f83" stroke-width="3"/><circle cx="885.32" cy="459.83" r="3.5" fill="#087f83"/>
+<path d="M905.65 482V489.03" stroke="#b85d4e" stroke-width="3"/><circle cx="905.65" cy="489.03" r="3.5" fill="#b85d4e"/>
+<path d="M925.97 482V472.82" stroke="#087f83" stroke-width="3"/><circle cx="925.97" cy="472.82" r="3.5" fill="#087f83"/>
+<path d="M946.29 482V458.00" stroke="#087f83" stroke-width="3"/><circle cx="946.29" cy="458.00" r="3.5" fill="#087f83"/>
+<path d="M966.61 482V491.18" stroke="#b85d4e" stroke-width="3"/><circle cx="966.61" cy="491.18" r="3.5" fill="#b85d4e"/>
+<path d="M986.94 482V522.97" stroke="#b85d4e" stroke-width="3"/><circle cx="986.94" cy="522.97" r="3.5" fill="#b85d4e"/>
+<path d="M1007.26 482V504.17" stroke="#b85d4e" stroke-width="3"/><circle cx="1007.26" cy="504.17" r="3.5" fill="#b85d4e"/>
+<path d="M1027.58 482V482.00" stroke="#b85d4e" stroke-width="3"/><circle cx="1027.58" cy="482.00" r="3.5" fill="#b85d4e"/>
+<path d="M1047.90 482V504.17" stroke="#b85d4e" stroke-width="3"/><circle cx="1047.90" cy="504.17" r="3.5" fill="#b85d4e"/>
+<path d="M1068.23 482V522.97" stroke="#b85d4e" stroke-width="3"/><circle cx="1068.23" cy="522.97" r="3.5" fill="#b85d4e"/>
+<path d="M1088.55 482V491.18" stroke="#b85d4e" stroke-width="3"/><circle cx="1088.55" cy="491.18" r="3.5" fill="#b85d4e"/>
+<path d="M1108.87 482V458.00" stroke="#087f83" stroke-width="3"/><circle cx="1108.87" cy="458.00" r="3.5" fill="#087f83"/>
+<path d="M1129.19 482V472.82" stroke="#087f83" stroke-width="3"/><circle cx="1129.19" cy="472.82" r="3.5" fill="#087f83"/>
+<path d="M1149.52 482V489.03" stroke="#b85d4e" stroke-width="3"/><circle cx="1149.52" cy="489.03" r="3.5" fill="#b85d4e"/>
+<path d="M1169.84 482V459.83" stroke="#087f83" stroke-width="3"/><circle cx="1169.84" cy="459.83" r="3.5" fill="#087f83"/>
+<path d="M1190.16 482V434.00" stroke="#087f83" stroke-width="3"/><circle cx="1190.16" cy="434.00" r="3.5" fill="#087f83"/>
+<path d="M1210.48 482V459.83" stroke="#087f83" stroke-width="3"/><circle cx="1210.48" cy="459.83" r="3.5" fill="#087f83"/>
+<path d="M1230.81 482V489.03" stroke="#b85d4e" stroke-width="3"/><circle cx="1230.81" cy="489.03" r="3.5" fill="#b85d4e"/>
+<path d="M1251.13 482V472.82" stroke="#087f83" stroke-width="3"/><circle cx="1251.13" cy="472.82" r="3.5" fill="#087f83"/>
+<path d="M1271.45 482V458.00" stroke="#087f83" stroke-width="3"/><circle cx="1271.45" cy="458.00" r="3.5" fill="#087f83"/>
+<path d="M1291.77 482V491.18" stroke="#b85d4e" stroke-width="3"/><circle cx="1291.77" cy="491.18" r="3.5" fill="#b85d4e"/>
+<path d="M1312.10 482V522.97" stroke="#b85d4e" stroke-width="3"/><circle cx="1312.10" cy="522.97" r="3.5" fill="#b85d4e"/>
+<path d="M1332.42 482V504.17" stroke="#b85d4e" stroke-width="3"/><circle cx="1332.42" cy="504.17" r="3.5" fill="#b85d4e"/>
+<path d="M1352.74 482V482.00" stroke="#b85d4e" stroke-width="3"/><circle cx="1352.74" cy="482.00" r="3.5" fill="#b85d4e"/>
+<path d="M1373.06 482V504.17" stroke="#b85d4e" stroke-width="3"/><circle cx="1373.06" cy="504.17" r="3.5" fill="#b85d4e"/>
+<path d="M1393.39 482V522.97" stroke="#b85d4e" stroke-width="3"/><circle cx="1393.39" cy="522.97" r="3.5" fill="#b85d4e"/>
+<path d="M1413.71 482V491.18" stroke="#b85d4e" stroke-width="3"/><circle cx="1413.71" cy="491.18" r="3.5" fill="#b85d4e"/>
+<path d="M1434.03 482V458.00" stroke="#087f83" stroke-width="3"/><circle cx="1434.03" cy="458.00" r="3.5" fill="#087f83"/>
+<path d="M1454.35 482V472.82" stroke="#087f83" stroke-width="3"/><circle cx="1454.35" cy="472.82" r="3.5" fill="#087f83"/>
+<path d="M1474.68 482V489.03" stroke="#b85d4e" stroke-width="3"/><circle cx="1474.68" cy="489.03" r="3.5" fill="#b85d4e"/>
+<path d="M1495.00 482V459.83" stroke="#087f83" stroke-width="3"/><circle cx="1495.00" cy="459.83" r="3.5" fill="#087f83"/>
+<text x="845" y="580" class="label">3  Add the signed products</text>
+<path d="M865 722H1495" class="axis"/>
+<path d="M865.00,716.00 L885.32,713.23 L905.65,714.11 L925.97,712.96 L946.29,709.96 L966.61,711.11 L986.94,716.23 L1007.26,719.00 L1027.58,719.00 L1047.90,721.77 L1068.23,726.89 L1088.55,728.04 L1108.87,725.04 L1129.19,723.89 L1149.52,724.77 L1169.84,722.00 L1190.16,716.00 L1210.48,713.23 L1230.81,714.11 L1251.13,712.96 L1271.45,709.96 L1291.77,711.11 L1312.10,716.23 L1332.42,719.00 L1352.74,719.00 L1373.06,721.77 L1393.39,726.89 L1413.71,728.04 L1434.03,725.04 L1454.35,723.89 L1474.68,724.77 L1495.00,722.00" class="sum"/>
+<text x="845" y="770" class="label">Real total = 0 → cancels over the full recording</text>
+<path d="M1030 105H1070" class="signal"/>
+<text x="1080" y="112" class="small">Recording</text>
+<path d="M1260 105H1300" class="ref"/>
+<text x="1310" y="112" class="small">Reference</text>
+<text x="60" y="842" class="small">This shows the cosine comparison. A shifted matching wave may build a negative real total or an imaginary total.</text>
+<text x="60" y="877" class="small">The DFT keeps both. Off-bin signals and other finite windows need not cancel exactly.</text>
+</svg>
