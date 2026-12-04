@@ -35,12 +35,18 @@
     target?.scrollIntoView({block:"start"});
   }));
   document.querySelectorAll("[data-parameter-link]").forEach(a => a.addEventListener("click", e => {
-    e.preventDefault(); get("tab-parameters").click();
+    e.preventDefault(); get("tab-spec-esd").click();
     const row = get(a.dataset.parameterLink);
     if (row) { row.open = true; row.scrollIntoView({block:"start"}); }
   }));
   window.addEventListener("popstate", () => {
-    get("tab-" + location.hash.slice(1))?.click(); sync();
+    if (location.hash === "#parameters") {
+      selectTab(0, false, "#parameters");
+      get("parameters").scrollIntoView();
+    } else {
+      get("tab-" + location.hash.slice(1))?.click();
+    }
+    sync();
   });
   function updateGate() {
     const choice = get("gate-choice").selectedOptions[0];

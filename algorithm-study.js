@@ -14,7 +14,7 @@
 
 
 
-document.querySelectorAll('[data-parameter-link]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();document.getElementById('tab-parameters').click();const row=document.getElementById(link.dataset.parameterLink);if(row){row.open=true;row.scrollIntoView({behavior:'smooth',block:'start'});}}));
+document.querySelectorAll('[data-parameter-link]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();document.getElementById('tab-spec-esd').click();const row=document.getElementById(link.dataset.parameterLink);if(row){row.open=true;row.scrollIntoView({behavior:'smooth',block:'start'});}}));
 
 
 
