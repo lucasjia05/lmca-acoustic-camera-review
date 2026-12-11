@@ -1,4 +1,4 @@
-:root{color-scheme:light;--bg:#f7f7f5;--surface:#fff;--text:#191919;--muted:#666;--line:#e2e2de;--accent:#1b64be;--ok:#1a7f4b;--warn:#9a6200;--zero:#ecebe6;--mark:#191919}
+:root{color-scheme:light;--bg:#f7f7f5;--surface:#fff;--text:#191919;--muted:#666;--line:#e2e2de;--accent:#1b64be;--ok:#1a7f4b;--warn:#9a6200;--zero:#ecebe6;--mark:#191919;--bad:#b42318}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:1040px;margin:0 auto;padding:28px 20px 80px}
@@ -40,3 +40,18 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 ul{margin:8px 0;padding-left:20px}
 li{margin:4px 0}
 code{font-size:13px}
+svg.diagram{width:100%;height:auto;display:block;margin:16px 0 6px;overflow:visible}
+.db{fill:var(--surface);stroke:#b9b9b2}
+.dfill{fill:#257de0;stroke:none}
+.dwaste{fill:var(--zero);stroke:#b9b9b2;stroke-dasharray:3 3}
+.dbad{fill:#f3c9c4;stroke:var(--bad)}
+.dok{fill:#d6eedf;stroke:var(--ok)}
+.dwarn{fill:#f6e7c4;stroke:var(--warn)}
+.dl{stroke:#555;stroke-width:1.5;fill:none}
+.dg{stroke:var(--line);stroke-width:1}
+.dtap{stroke:#257de0;stroke-width:2;stroke-dasharray:5 4}
+.dmark{stroke:var(--mark);stroke-width:3}
+.dah{fill:#555}
+.dt{font-size:13px;fill:var(--text);font-weight:600}
+.dtw{font-size:12.5px;fill:#fff;font-weight:600}
+.da{font-size:12px;fill:var(--muted)}
