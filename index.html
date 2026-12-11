@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LMCA acoustic camera: design review</title>
-<link rel="stylesheet" href="review.css?v=rebuild-1">
+<link rel="stylesheet" href="review.css?v=rebuild-2">
 </head>
 <body>
 <main>
@@ -13,9 +13,11 @@
   <span class="muted">Updated 2026-12-11</span>
 </header>
 <p class="muted">A drone-mounted acoustic camera chip that locates partial discharge from its ultrasound. This page records each design decision with the evidence behind it. The earlier page, with the layout, precision and algorithm studies, is kept unchanged in the <a href="archive.html">archive</a>.</p>
-<nav class="toc"><a href="#chip">Chip now</a><a href="#decisions">Decisions</a><a href="#d-map-scale">1. Map scale</a><a href="#open">Open</a></nav>
+<nav class="tabs"><a href="#chip" data-page="chip">Chip now</a><a href="#decisions" data-page="decisions">Decisions</a><a href="#d-map-scale" data-page="d-map-scale">1. Map scale</a><a href="#open" data-page="open">Open</a><a href="archive.html" class="ext">Archive</a></nav>
 
-<h2 id="chip">Chip now</h2>
+
+<section class="page" id="chip" hidden>
+<h2>Chip now</h2>
 <div class="wrap"><table>
 <tr><th>Item</th><th>Value</th></tr>
 <tr><td>Process and size</td><td>TSMC 65 nm LP, 1 mm² die, about 0.434 mm² core</td></tr>
@@ -27,8 +29,9 @@
 <tr><td>Clock</td><td>98.304 MHz</td></tr>
 <tr><td>Place and route pilot</td><td>Meets timing; core 80% full; 0 rule violations (no pads yet)</td></tr>
 </table></div>
-
-<h2 id="decisions">Decisions</h2>
+</section>
+<section class="page" id="decisions" hidden>
+<h2>Decisions</h2>
 <div class="wrap"><table>
 <tr><th>#</th><th>Decision</th><th>State</th><th>Verified by</th></tr>
 <tr><td>1</td><td><a href="#d-map-scale">Map scale: 32 to 40 fraction bits</a></td><td><span class="tag ok">in main</span></td><td>Benchmark before and after, regression, synthesis, gate-level simulation. Not yet on the FPGA.</td></tr>
@@ -36,8 +39,9 @@
 <tr><td>3</td><td>No scan chains; read-only debug taps instead</td><td><span class="tag warn">taps in review</span></td><td><span class="tag todo">write-up pending</span></td></tr>
 <tr><td>4</td><td>Coordinate upload: framing, checksum, timeout, counters</td><td><span class="tag warn">in review</span></td><td><span class="tag todo">write-up pending</span></td></tr>
 </table></div>
-
-<h2 id="d-map-scale">1. Map scale: 32 to 40 fraction bits</h2>
+</section>
+<section class="page" id="d-map-scale" hidden>
+<h2>1. Map scale: 32 to 40 fraction bits</h2>
 <div class="card">
 <p><b>Decision.</b> Each direction's power is sent as a 48-bit number. The binary point moved from 32 to 40 fraction bits, so the smallest step is 256 times finer. The output is still 48 bits.</p>
 <p><b>Why.</b> At 32, the chip discarded the lowest 12 bits of each power value before sending it. In quiet scenes most of the map was 0, 1 or 2, and a faint source could not be recovered by averaging. At 40 it discards 4 bits.</p>
@@ -94,17 +98,31 @@
 <tr><td></td><td>FPGA board</td><td></td><td><span class="tag todo">not run</span> the FPGA configuration is still at scale 32</td></tr>
 <tr><td></td><td>65 nm synthesis and place and route with this change</td><td></td><td><span class="tag todo">not run</span> the pilot predates it</td></tr>
 </table></div>
-
-<h2 id="open">Open</h2>
+</section>
+<section class="page" id="open" hidden>
+<h2>Open</h2>
 <ul>
 <li><b>Frequency bins.</b> A study recommends moving to about 27 to 37 kHz, and 12 bins lose nothing measurable against 18 there. Not decided.</li>
 <li><b>Microphone count.</b> 32, or 48 with the storage that 12 bins would free. Not decided.</li>
 <li><b>Hold-fixing cost.</b> Delay cells took the core from 70% to 80% full in the pilot. Experiments pending.</li>
 <li><b>FPGA map scale.</b> Still 32; the board and the chip report on different scales until it is changed.</li>
 </ul>
+</section>
 </main>
 <div id="tip"></div>
 <script src="decisions/map-scale-data.js?v=1"></script>
 <script src="decisions/map-scale.js?v=2"></script>
+<script>
+(function(){
+  const pages=[...document.querySelectorAll('section.page')],tabs=[...document.querySelectorAll('nav.tabs a[data-page]')];
+  function show(){
+    const id=location.hash.slice(1),page=pages.find(p=>p.id===id)||pages[0];
+    pages.forEach(p=>{p.hidden=p!==page;});
+    tabs.forEach(a=>a.classList.toggle('on',a.dataset.page===page.id));
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',show);show();
+})();
+</script>
 </body>
 </html>
