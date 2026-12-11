@@ -44,11 +44,12 @@
 <h2>1. Map scale: 32 to 40 fraction bits</h2>
 <div class="card">
 <p><b>Decision.</b> Each direction's power is sent as a 48-bit number. The binary point moved from 32 to 40 fraction bits, so the smallest step is 256 times finer. The output is still 48 bits.</p>
-<p><b>Why.</b> At 32, the chip discarded the lowest 12 bits of each power value before sending it. In quiet scenes most of the map was 0, 1 or 2, and a faint source could not be recovered by averaging. At 40 it discards 4 bits.</p>
+<p><b>Why.</b> At 32, the chip discarded the lowest 12 bits of each power value before sending it. In quiet scenes every cell, including the source's, read 0, 1 or 2, so most of the small amount a faint source adds was rounded away in each map and averaging had less to recover. At 40 it discards 4 bits.</p>
+<p><b>Size of the gain.</b> About 1.5 dB in quiet scenes, and nothing with drone noise. It does not make a single map readable; it makes averaging work better.</p>
 <p><b>Cost.</b> One constant in a shift. No storage: the map is sent one direction at a time. +232 µm² at 45 nm (0.06%), timing unchanged.</p>
 </div>
 
-<h3>The scene that was losing information</h3>
+<h3>The scene</h3>
 <div class="wrap"><table>
 <tr><th>Setting</th><th>Value</th></tr>
 <tr><td>Source</td><td>Partial discharge pulses, 40 dB SPL at 1 m (long-term mean, 20 to 40 kHz), flat spectrum</td></tr>
@@ -57,7 +58,7 @@
 <tr><td>Noise per microphone, in band</td><td>−73 dBFS from the microphone's converter after decimation; microphone self-noise −86 dBFS</td></tr>
 <tr><td>Signal to noise, per microphone</td><td>About −14 to −17 dB</td></tr>
 <tr><td>Chip configuration</td><td>Tape-out: 32 microphones, 18 bins, 512 samples per map, 32 maps per second</td></tr>
-<tr><td>Trial shown</td><td>Trial 3 of 48; source at azimuth −18.8°, elevation 13.8°</td></tr>
+<tr><td>Trial shown</td><td>Trial 32 of 48, the one closest to the median result; source at azimuth 12.7°, elevation −16.7°</td></tr>
 </table></div>
 <p class="note">Both versions process the same microphone samples. Only the map scale differs.</p>
 
@@ -69,14 +70,28 @@
   <span><span class="sw box"></span>peak of the average</span>
 </div>
 <div class="maps" id="map-scale-maps"></div>
-<p class="note">Hover a cell for its value. This trial is one of 7 where only the new scale put the one-second peak on the source; see the counts below.</p>
+<p class="note">Hover a cell for its value. Neither single map shows the source: it is about 15 dB below each microphone's noise, and one map detects it 7% of the time before and 8% after. The difference appears in the one-second average, where the source stands further above the rest of the map. No 10-second maps are shown because each saved trial is one second long.</p>
+
+<h3>What the rounding did at the source's own cell</h3>
+<div class="wrap"><table>
+<tr><th>Scale</th><th>Value at the source cell in the first 12 maps of this trial</th></tr>
+<tr><td>32</td><td id="cell32"></td></tr>
+<tr><td>40</td><td id="cell40"></td></tr>
+</table></div>
+<p class="note">A reading of 1 at scale 32 covers everything from 256 to 511 at scale 40. The zeros elsewhere in the map are not themselves a loss; they are the visible sign that the whole map sat at the bottom of its number range.</p>
+
+<h3>How far the source stands out, all 48 trials</h3>
+<p class="note">Margin: the one-second average at the source cell, minus the mean of the other 440 cells, divided by their spread. Each dot is one trial; above the dashed line means the new scale is better.</p>
+<div id="map-scale-scatter" style="max-width:420px"></div>
+<p class="note">The margin rose in 48 of 48 trials. Median 5.5 at scale 32 and 8.1 at scale 40, about 1.6 dB. The outlined dot is the trial shown above.</p>
 
 <h3>Results over all trials</h3>
 <div class="wrap"><table>
 <tr><th>Measure (ground, no drone)</th><th class="n">Scale 32</th><th class="n">Scale 40</th></tr>
-<tr><td>Map values that are exactly zero</td><td class="n">36.5%</td><td class="n">0%</td></tr>
 <tr><td>Median map value, in output steps</td><td class="n">0.66</td><td class="n">295</td></tr>
+<tr><td>5 m: source margin in the 1 s average, median of 48 trials</td><td class="n">5.5</td><td class="n">8.1</td></tr>
 <tr><td>5 m: one-second peak lands on the source (48 trials)</td><td class="n">39</td><td class="n">45</td></tr>
+<tr><td>5 m: source level needed for 90% detection with 10 s averaging, relative to this source</td><td class="n">−3.8 dB</td><td class="n">−5.2 dB</td></tr>
 <tr><td>5 m: detected, one map</td><td class="n">7%</td><td class="n">8%</td></tr>
 <tr><td>5 m: detected, 1 s average</td><td class="n">75%</td><td class="n">94%</td></tr>
 <tr><td>5 m: detected, 10 s average</td><td class="n">100%</td><td class="n">100%</td></tr>
@@ -110,8 +125,8 @@
 </section>
 </main>
 <div id="tip"></div>
-<script src="decisions/map-scale-data.js?v=1"></script>
-<script src="decisions/map-scale.js?v=2"></script>
+<script src="decisions/map-scale-data.js?v=2"></script>
+<script src="decisions/map-scale.js?v=4"></script>
 <script>
 (function(){
   const pages=[...document.querySelectorAll('section.page')],tabs=[...document.querySelectorAll('nav.tabs a[data-page]')];
