@@ -55,3 +55,4 @@ svg.diagram{width:100%;height:auto;display:block;margin:16px 0 6px;overflow:visi
 .dt{font-size:13px;fill:var(--text);font-weight:600}
 .dtw{font-size:12.5px;fill:#fff;font-weight:600}
 .da{font-size:12px;fill:var(--muted)}
+figure.shot{margin:14px 0}figure.shot img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px}figure.shot figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LMCA acoustic camera: design review</title>
-<link rel="stylesheet" href="review.css?v=rebuild-4">
+<link rel="stylesheet" href="review.css?v=rebuild-5">
 </head>
 <body>
 <main>
 <header class="top">
   <h1>LMCA acoustic camera: design review</h1>
-  <span class="muted">Updated 2026-12-11</span>
+  <span class="muted">Updated 2026-12-13</span>
 </header>
 <p class="muted">A drone-mounted acoustic camera chip that locates partial discharge from its ultrasound. This page records each design decision with the evidence behind it. The earlier page, with the layout, precision and algorithm studies, is kept unchanged in the <a href="archive.html">archive</a>.</p>
-<nav class="tabs"><a href="#chip" data-page="chip">Chip now</a><a href="#decisions" data-page="decisions">Decisions</a><a href="#d-map-scale" data-page="d-map-scale">1. Map scale</a><a href="#d-sample-delay" data-page="d-sample-delay">2. Sample delay</a><a href="#d-taps" data-page="d-taps">3. Taps</a><a href="#d-coord" data-page="d-coord">4. Coordinates</a><a href="#open" data-page="open">Open</a><a href="archive.html" class="ext">Archive</a></nav>
+<nav class="tabs"><a href="#chip" data-page="chip">Chip now</a><a href="#decisions" data-page="decisions">Decisions</a><a href="#d-map-scale" data-page="d-map-scale">1. Map scale</a><a href="#d-sample-delay" data-page="d-sample-delay">2. Sample delay</a><a href="#d-taps" data-page="d-taps">3. Taps</a><a href="#d-coord" data-page="d-coord">4. Coordinates</a><a href="#d-scan" data-page="d-scan">5. Scan chains</a><a href="#open" data-page="open">Open</a><a href="archive.html" class="ext">Archive</a></nav>
 
 
 <section class="page" id="chip" hidden>
@@ -38,6 +38,7 @@
 <tr><td>2</td><td><a href="#d-sample-delay">Microphone sample delay: 8 to 12 clocks</a></td><td><span class="tag ok">in main</span></td><td>Lateness sweep, regression, synthesis, gate-level simulation. Not yet against real microphone timing.</td></tr>
 <tr><td>3</td><td><a href="#d-taps">No scan chains; read-only debug taps instead</a></td><td><span class="tag warn">taps in review</span></td><td>Bit-exact tap capture, regression, synthesis. Not yet at 65 nm.</td></tr>
 <tr><td>4</td><td><a href="#d-coord">Coordinate upload: framing, checksum, timeout, counters</a></td><td><span class="tag warn">in review</span></td><td>Decoder and whole-chip tests, regression, synthesis, gate-level simulation. Not yet on the FPGA.</td></tr>
+<tr><td>5</td><td><a href="#d-scan">Scan chains: every flip-flop a scan flop</a></td><td><span class="tag warn">UART verified</span></td><td>UART: 65 nm synthesis, scan rule check, shift and capture tests. Full chip: synthesized, rule check open.</td></tr>
 </table></div>
 </section>
 <section class="page" id="d-map-scale" hidden>
@@ -143,6 +144,28 @@
 <p class="note">A half-sent request is dropped after 4 byte times. The map packet is byte-identical to the one tested on the board until a request is sent.</p>
 <h3>Verification record</h3>
 <div class="wrap"><table><tr><th>Check</th><th>Tool</th><th>Result</th></tr><tr><td>Decoder alone: valid, corrupted, truncated, out-of-range and back-to-back requests</td><td>Icarus, Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Whole chip with live microphones: 41 requests across 31 scenarios, written values and counters checked</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Check byte, by enumeration on 15-byte requests: every 1, 2 and 3-bit error and every burst up to 8 bits caught</td><td>Python</td><td><span class="tag ok">pass</span> a random request passes 1 time in 256</td></tr><tr><td>5 deliberately broken variants (check ignored, no timeout, and others), each caught</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Full regression on the combined branch: 31 of 31 cases, 48 of 48 broken variants caught</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Map packet CRC-16 over a status byte with non-zero counters; host reader parses it and drops a corrupted packet</td><td>Verilator, Python</td><td><span class="tag ok">pass</span></td></tr><tr><td>FPGA replay: 8 maps byte-identical to main</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Synthesis at 45 nm: +1,008 µm², timing unchanged; gate-level simulation</td><td>Design Compiler, VCS</td><td><span class="tag ok">pass</span></td></tr><tr><td>FPGA board: rebuild and timing on the microphone build</td><td></td><td><span class="tag todo">not run</span> waiting on review of pull request 23</td></tr><tr><td>65 nm synthesis</td><td></td><td><span class="tag todo">not run</span></td></tr></table></div>
+</section>
+<section class="page" id="d-scan" hidden>
+<h2>5. Scan chains: every flip-flop a scan flop</h2>
+<div class="card"><p><b>Decision.</b> Replace each flip-flop with a TSMC scan flop (the mux is inside the cell) and let Design Compiler link them into chains. Keep the debug taps. <b>Why.</b> Scan sets and reads every register in one snapshot; the taps only watch two points while the chip runs. <b>Cost.</b> UART +12.9%; full chip +4.4% synthesized, rule check still open.</p></div>
+<h3>UART transmitter</h3>
+<div class="wrap"><table><tr><th>TSMC 65 nm LP, slow corner</th><th>Without scan</th><th>With scan</th></tr><tr><td>Cell area</td><td>1,484 µm²</td><td>1,675 µm² (+12.9%)</td></tr><tr><td>Flip-flops</td><td>106</td><td>106, all scan flops, one chain of 106</td></tr><tr><td>Setup slack at 98.304 MHz</td><td>+5.28 ns</td><td>+5.28 ns</td></tr></table></div>
+<div class="wrap"><table><tr><th>Test (pins only, synthesized netlist)</th><th>Steps</th><th>Result</th></tr><tr><td>1. Shift</td><td>Flush with 0s; send the 16-bit pattern B38F</td><td>B38F comes out after exactly 106 clocks</td></tr><tr><td>2. Capture from 1s</td><td>Load 1s; one normal clock with the UART reset on; unload</td><td>Reset state: 9 ones</td></tr><tr><td>3. Capture from 0s</td><td>Load 0s; the same clock; unload</td><td>The same 9 ones</td></tr></table></div>
+<p class="note">Tests 2 and 3 together show that every flop takes its value from the logic: a flop that kept what was loaded would read differently in the two. The 9 ones are the transmit register's idle-high bits; its tenth bit is always 1, so synthesis replaced it with a constant.</p>
+<figure class="shot"><img src="assets/scan-chain-v1/uart-shift.png" alt="Waveform of the flush and shift phases: B38F on scan_in reappears on scan_out" width="1852" height="356" loading="lazy"><figcaption><b>Test 1.</b> The pattern on <code>scan_in</code> reappears on <code>scan_out</code> 106 clocks later; <code>received</code> = <code>sent</code> = B38F, 10 ones in and 10 out.</figcaption></figure>
+<figure class="shot"><img src="assets/scan-chain-v1/uart-capture-ones.png" alt="Waveform of load with 1s, capture and unload" width="1852" height="356" loading="lazy"><figcaption><b>Test 2.</b> 106 ones loaded; one capture clock (<code>scan_en</code> low, <code>rst</code> high); 9 ones unloaded.</figcaption></figure>
+<figure class="shot"><img src="assets/scan-chain-v1/uart-capture-zeros.png" alt="Waveform of load with 0s, capture and unload" width="1852" height="356" loading="lazy"><figcaption><b>Test 3.</b> 0 ones loaded; the same capture; 9 ones unloaded again.</figcaption></figure>
+<h3>Verification record</h3>
+<div class="wrap"><table><tr><th>Check</th><th>Tool</th><th>Result</th></tr><tr><td>Synthesis with scan: 0 scan rule violations, 106 valid scan cells</td><td>Design Compiler</td><td><span class="tag ok">pass</span></td></tr><tr><td>Shift and capture tests on the netlist with the TSMC cell models</td><td>Xcelium</td><td><span class="tag ok">pass</span></td></tr><tr><td>Fault coverage estimate</td><td></td><td><span class="tag todo">not run</span> the estimator did not start</td></tr><tr><td>Place and route; Calibre DRC</td><td></td><td><span class="tag todo">not run</span></td></tr></table></div>
+<h3>Full chip</h3>
+<div class="wrap"><svg class="diagram" viewBox="0 0 760 116" role="img" aria-label="Area cost of debug taps, scan estimate and synthesized scan" style="max-width:760px"><text x="0" y="25" text-anchor="start" class="dt">Debug taps</text><rect x="150" y="8" width="15.5" height="24" rx="4" class="dfill"/><text x="173" y="25" text-anchor="start" class="da">+0.86% (45 nm)</text><text x="0" y="63" text-anchor="start" class="dt">Scan, estimate</text><rect x="150" y="46" width="450" height="24" rx="4" class="dbad"/><text x="608" y="63" text-anchor="start" class="da">+25% (every flop)</text><text x="0" y="101" text-anchor="start" class="dt">Scan, synthesized</text><rect x="150" y="84" width="79" height="24" rx="4" class="dfill"/><text x="237" y="101" text-anchor="start" class="da">+4.4% (65 nm; rule check open)</text></svg></div>
+<ul>
+<li><b>Taps.</b> Two read-only taps: after the decimator (PCM) and after the DFT (spectrum). +0.86% area.</li>
+<li><b>The chip is 80% flip-flops</b> (34,846 × 6.84 µm² of 299,260 µm²). A scan flop is 9.00 µm², so scanning every flop was estimated at +25%.</li>
+<li><b>Synthesized: +4.4%</b> (312,544 µm²). Most flops already form shift registers (the storage rings), so Design Compiler makes only the first flop of each a scan flop and shifts through the rest: 7,400 scan flops, 27,446 reached through existing shifts.</li>
+<li><b>How.</b> Scan steps added to the synthesis script: compile with scan flops, name the scan pins, insert 4 chains, check.</li>
+<li><b>Open.</b> The scan rule check flags the 32,817 flops behind the 10 clock gates (D9: clock not active in test mode). Until that is fixed they are not proven reachable, and coverage is not computed.</li>
+</ul>
 </section>
 <section class="page" id="open" hidden>
 <h2>Open</h2>
