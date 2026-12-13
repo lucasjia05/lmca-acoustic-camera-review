@@ -13,7 +13,7 @@
   <span class="muted">Updated 2026-12-13</span>
 </header>
 <p class="muted">A drone-mounted acoustic camera chip that locates partial discharge from its ultrasound. This page records each design decision with the evidence behind it. The earlier page, with the layout, precision and algorithm studies, is kept unchanged in the <a href="archive.html">archive</a>.</p>
-<nav class="tabs"><a href="#chip" data-page="chip">Chip now</a><a href="#decisions" data-page="decisions">Decisions</a><a href="#d-map-scale" data-page="d-map-scale">1. Map scale</a><a href="#d-sample-delay" data-page="d-sample-delay">2. Sample delay</a><a href="#d-taps" data-page="d-taps">3. Taps</a><a href="#d-coord" data-page="d-coord">4. Coordinates</a><a href="#d-scan" data-page="d-scan">5. Scan chains</a><a href="#open" data-page="open">Open</a><a href="archive.html" class="ext">Archive</a></nav>
+<nav class="tabs"><a href="#chip" data-page="chip">Chip now</a><a href="#decisions" data-page="decisions">Decisions</a><a href="#d-scan" data-page="d-scan">1. Scan chains</a><a href="#open" data-page="open">Open</a><a href="archive.html" class="ext">Archive</a></nav>
 
 
 <section class="page" id="chip" hidden>
@@ -34,11 +34,7 @@
 <h2>Decisions</h2>
 <div class="wrap"><table>
 <tr><th>#</th><th>Decision</th><th>State</th><th>Verified by</th></tr>
-<tr><td>1</td><td><a href="#d-map-scale">Map scale: 32 to 40 fraction bits</a></td><td><span class="tag ok">in main</span></td><td>Benchmark before and after, regression, synthesis, gate-level simulation. Not yet on the FPGA.</td></tr>
-<tr><td>2</td><td><a href="#d-sample-delay">Microphone sample delay: 8 to 12 clocks</a></td><td><span class="tag ok">in main</span></td><td>Lateness sweep, regression, synthesis, gate-level simulation. Not yet against real microphone timing.</td></tr>
-<tr><td>3</td><td><a href="#d-taps">No scan chains; read-only debug taps instead</a></td><td><span class="tag warn">taps in review</span></td><td>Bit-exact tap capture, regression, synthesis. Not yet at 65 nm.</td></tr>
-<tr><td>4</td><td><a href="#d-coord">Coordinate upload: framing, checksum, timeout, counters</a></td><td><span class="tag warn">in review</span></td><td>Decoder and whole-chip tests, regression, synthesis, gate-level simulation. Not yet on the FPGA.</td></tr>
-<tr><td>5</td><td><a href="#d-scan">Scan chains: every flip-flop a scan flop</a></td><td><span class="tag warn">UART verified</span></td><td>UART: 65 nm synthesis, scan rule check, shift and capture tests. Full chip: synthesized, rule check open.</td></tr>
+<tr><td>1</td><td><a href="#d-scan">Scan chains: every flip-flop a scan flop</a></td><td><span class="tag warn">UART verified</span></td><td>UART: 65 nm synthesis, scan rule check, shift and capture tests. Full chip: synthesized, rule check open.</td></tr>
 </table></div>
 </section>
 <section class="page" id="d-map-scale" hidden>
@@ -146,7 +142,7 @@
 <div class="wrap"><table><tr><th>Check</th><th>Tool</th><th>Result</th></tr><tr><td>Decoder alone: valid, corrupted, truncated, out-of-range and back-to-back requests</td><td>Icarus, Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Whole chip with live microphones: 41 requests across 31 scenarios, written values and counters checked</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Check byte, by enumeration on 15-byte requests: every 1, 2 and 3-bit error and every burst up to 8 bits caught</td><td>Python</td><td><span class="tag ok">pass</span> a random request passes 1 time in 256</td></tr><tr><td>5 deliberately broken variants (check ignored, no timeout, and others), each caught</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Full regression on the combined branch: 31 of 31 cases, 48 of 48 broken variants caught</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Map packet CRC-16 over a status byte with non-zero counters; host reader parses it and drops a corrupted packet</td><td>Verilator, Python</td><td><span class="tag ok">pass</span></td></tr><tr><td>FPGA replay: 8 maps byte-identical to main</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Synthesis at 45 nm: +1,008 µm², timing unchanged; gate-level simulation</td><td>Design Compiler, VCS</td><td><span class="tag ok">pass</span></td></tr><tr><td>FPGA board: rebuild and timing on the microphone build</td><td></td><td><span class="tag todo">not run</span> waiting on review of pull request 23</td></tr><tr><td>65 nm synthesis</td><td></td><td><span class="tag todo">not run</span></td></tr></table></div>
 </section>
 <section class="page" id="d-scan" hidden>
-<h2>5. Scan chains: every flip-flop a scan flop</h2>
+<h2>1. Scan chains: every flip-flop a scan flop</h2>
 <div class="card"><p><b>Decision.</b> Replace each flip-flop with a TSMC scan flop (the mux is inside the cell) and let Design Compiler link them into chains. Keep the debug taps. <b>Why.</b> Scan sets and reads every register in one snapshot; the taps only watch two points while the chip runs. <b>Cost.</b> UART +12.9%; full chip +4.4% synthesized, rule check still open.</p></div>
 <h3>UART transmitter</h3>
 <div class="wrap"><table><tr><th>TSMC 65 nm LP, slow corner</th><th>Without scan</th><th>With scan</th></tr><tr><td>Cell area</td><td>1,484 µm²</td><td>1,675 µm² (+12.9%)</td></tr><tr><td>Flip-flops</td><td>106</td><td>106, all scan flops, one chain of 106</td></tr><tr><td>Setup slack at 98.304 MHz</td><td>+5.28 ns</td><td>+5.28 ns</td></tr></table></div>
@@ -173,7 +169,13 @@
 <li><b>Frequency bins.</b> A study recommends moving to about 27 to 37 kHz, and 12 bins lose nothing measurable against 18 there. Not decided.</li>
 <li><b>Microphone count.</b> 32, or 48 with the storage that 12 bins would free. Not decided.</li>
 <li><b>Hold-fixing cost.</b> Delay cells took the core from 70% to 80% full in the pilot. Experiments pending.</li>
-<li><b>FPGA map scale.</b> Still 32; the board and the chip report on different scales until it is changed.</li>
+</ul>
+<h3>Earlier decisions to confirm</h3>
+<ul>
+<li><b>Map scale</b> 32 to 40 fraction bits: in main; the FPGA still uses 32, so board and chip report on different scales. <a href="#d-map-scale">Details</a></li>
+<li><b>Sample delay</b> 8 to 12 clocks: in main; not yet checked against real microphone timing. <a href="#d-sample-delay">Details</a></li>
+<li><b>Debug taps</b> after the decimator and the DFT (+0.86%): in review; kept alongside scan, not yet at 65 nm. <a href="#d-taps">Details</a></li>
+<li><b>Coordinate upload</b> framing, checksum, timeout, counters: in review (pull request 23); not yet on the FPGA. <a href="#d-coord">Details</a></li>
 </ul>
 </section>
 </main>
