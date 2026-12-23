@@ -132,9 +132,9 @@ svg.bd{width:100%;min-width:900px;height:auto;display:block;font-family:system-u
 .flow div{border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:13px;border-radius:8px}
 .flow div b{display:block;font-size:13.5px}
 .flow i{align-self:center;color:var(--faint);padding:0 6px;font-style:normal}
-.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.shots{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .shot{border:1px solid var(--line);background:var(--card);border-radius:8px;overflow:hidden;margin:0}
-.shot img{width:100%;display:block;background:#000;aspect-ratio:1;object-fit:cover;cursor:zoom-in}
+.shot img{width:100%;display:block;background:#000;aspect-ratio:771/688;object-fit:contain;cursor:zoom-in}
 .shot figcaption{font-size:12.5px;color:var(--muted);padding:7px 10px}
 .lightbox{position:fixed;inset:0;background:rgba(10,8,20,.88);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
 .lightbox img{max-width:94vw;max-height:92vh}
