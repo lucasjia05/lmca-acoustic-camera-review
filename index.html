@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LMCA: an ultrasonic acoustic camera chip</title>
+<title>LMCA: a programmable acoustic camera chip</title>
 <link rel="stylesheet" href="site.css?v=1">
 <script>try{var m=localStorage.getItem("lmca-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=m}catch(e){}</script>
 </head>
@@ -29,12 +29,12 @@
 <div class="hero">
   <div>
     <div class="kicker">UCSB × Lockheed Martin capstone · 2026–27</div>
-    <h1>An ultrasonic acoustic camera on a 1&nbsp;mm² chip</h1>
-    <p class="lead">32 microphones listen at 20–40 kHz, where partial discharge on power lines is loud and drones are quieter. The chip turns their raw bit streams into a 21 × 21 map of where the sound comes from, 32 times a second, and sends it out over a UART.</p>
+    <h1>A programmable acoustic camera on a 1&nbsp;mm² chip</h1>
+    <p class="lead">32 microphones listen at 18 loadable frequencies, 20–40 kHz by default, where partial discharge on power lines is loud and drones are quieter. The chip turns their raw bit streams into a 21 × 21 map of where the sound comes from, 32 times a second, and sends it out over a UART.</p>
     <div class="stats">
       <div class="stat"><b>65 nm</b><span>TSMC LP, 1 × 1 mm die</span></div>
       <div class="stat"><b>32</b><span>PDM microphones</span></div>
-      <div class="stat"><b>18 bins</b><span>20.25–39.4 kHz</span></div>
+      <div class="stat"><b>18 bins</b><span>loadable; 20–39 kHz default</span></div>
       <div class="stat"><b>441</b><span>directions, ±30° in 3°</span></div>
       <div class="stat"><b>98.3 MHz</b><span>one clock domain</span></div>
       <div class="stat"><b>~32 maps/s</b><span>UART, 921.6 kbaud</span></div>
@@ -95,7 +95,7 @@
 <table class="spec">
 <tr class="grp"><td colspan="2">Application</td></tr>
 <tr><td class="k">Target</td><td>Partial discharge on power lines and towers, located from a drone</td></tr>
-<tr><td class="k">Band</td><td>20–40 kHz ultrasound<details><summary></summary><div>Partial discharge is broadband and strong in ultrasound, and propeller noise falls off above about 20 kHz. Air absorption limits the top end.</div></details></td></tr>
+<tr><td class="k">Band</td><td>20–40 kHz by default; any 375 Hz bin from 0.375 to 95.6 kHz can be loaded<details><summary></summary><div>Partial discharge is broadband and strong in ultrasound, and propeller noise falls off above about 20 kHz. Air absorption limits the top end. Below ~15 kHz the 0.20 m array's beam gets much wider than the 3° grid; near 96 kHz the decimator rolls off and the microphones are uncharacterized.</div></details></td></tr>
 <tr><td class="k">Output</td><td>Power at each of 441 directions, as a map</td></tr>
 
 <tr class="grp"><td colspan="2">Microphones</td></tr>

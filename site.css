@@ -180,3 +180,12 @@ footer{max-width:1180px;margin:0 auto;padding:16px 20px 40px;color:var(--faint);
 .theme .sun{display:none}
 [data-theme=dark] .theme .sun{display:block}
 [data-theme=dark] .theme .moon{display:none}
+
+/* rows that expand on click */
+tr.exp{cursor:pointer}
+tr.exp:hover td{background:var(--hover)}
+tr.exp td:last-child{position:relative;padding-right:28px}
+tr.exp td:last-child::after{content:"";position:absolute;right:10px;top:13px;width:6px;height:6px;border-right:1.5px solid var(--faint);border-bottom:1.5px solid var(--faint);transform:rotate(45deg);transition:transform .15s}
+tr.exp.open td:last-child::after{transform:rotate(-135deg);top:16px}
+tr.why td{color:var(--muted);font-size:13px;padding:2px 10px 12px 14px;border-left:2px solid var(--accent-soft)}
+tr.exp.open td{border-bottom-color:transparent}

@@ -284,6 +284,19 @@ const HIST=[
 ];
 function initHist(){const el=$('#hist');if(el)el.innerHTML=HIST.map(([d,t,w,m])=>`<li class="${m?'minor':''}"><span class="d">${d}</span><b>${t}</b><span class="w">${w}</span></li>`).join('');}
 
+
+/* ---------- rows with an explanation expand on click ---------- */
+function expandRows(){
+  document.querySelectorAll('table tr').forEach(tr=>{
+    const d=tr.querySelector('details');if(!d)return;
+    const body=d.querySelector('div').innerHTML;d.remove();
+    const why=document.createElement('tr');why.className='why';why.hidden=true;
+    why.innerHTML=`<td colspan="${tr.children.length}">${body}</td>`;
+    tr.after(why);tr.classList.add('exp');
+    tr.addEventListener('click',()=>{why.hidden=!why.hidden;tr.classList.toggle('open',!why.hidden);});
+  });
+}
+
 /* ---------- router, lightbox ---------- */
 function router(){
   const pages=[...document.querySelectorAll('section.page')],tabs=[...document.querySelectorAll('nav.tabs a[data-page]')];
@@ -305,6 +318,7 @@ function lightbox(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('show');});
 }
 
+expandRows();
 sidebar('rtl',$('#side-rtl'),$('#info-rtl'));
 sidebar('tb',$('#side-tb'),$('#info-tb'));
 sidebar('flow',$('#side-flow'),$('#info-flow'));
