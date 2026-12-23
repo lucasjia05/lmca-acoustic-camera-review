@@ -234,19 +234,37 @@ const SW=c=>`<span style="display:inline-block;width:9px;height:9px;background:$
 const SHOTS=[
  {src:'assets/site/layout-routed.png',hero:1,cap:'Finished chip in Innovus: 1 × 1 mm, 48 pads, seal ring, routed core with metal fill.'},
  {src:'assets/site/layout-modules.png',cap:'Cells coloured by RTL block.',html:`Cells coloured by RTL block:${SW('#2030ff')}spectrum rings${SW('#ff2020')}DFT/DAS arithmetic, control${SW('#1a8a1a')}positions, bins${SW('#e8e800')}decimator${SW('#ff00ff')}UART${SW('#00e0e0')}serializer, divider load`},
- {src:'assets/site/layout-floorplan.png',cap:'Floorplan: pad ring around the 658.8 µm core.'},
+ {pads:1,cap:'Pad ring, from the placed pads in the final database.',html:`Pad ring, drawn from the placed pads in the final database:${SW('#1f8a83')}input${SW('#7a4fd8')}output${SW('#c9832b')}core supply${SW('#8a6a4a')}IO supply`},
  {src:'assets/site/layout-closeup.png',cap:'Close-up of placed cells and routing in the middle of the core (about 40 µm across).'},
 ];
 function initShots(){
   const el=$('#shots'),hero=$('#hero-img'),ovl=$('#ov-layout');
   if(SHOTS.length){
-    el.innerHTML=SHOTS.map(x=>`<figure class="shot"><img src="${x.src}" alt="${esc(x.cap)}" loading="lazy"><figcaption>${x.html||esc(x.cap)}</figcaption></figure>`).join('');
+    el.innerHTML=SHOTS.map(x=>`<figure class="shot">${x.pads?`<div class="padring">${padRingSVG()}</div>`:`<img src="${x.src}" alt="${esc(x.cap)}" loading="lazy">`}<figcaption>${x.html||esc(x.cap)}</figcaption></figure>`).join('');
     const h=SHOTS.find(x=>x.hero)||SHOTS[0];
     hero.innerHTML=`<img src="${h.src}" alt="${esc(h.cap)}">`;ovl.innerHTML=`<img src="${SHOTS[1].src}" alt="">`;
   }else{
     const f=floorplanSVG();el.innerHTML=`<figure class="shot" style="grid-column:1/-1"><div style="background:#111">${f}</div><figcaption>Floorplan, drawn to scale: 1 × 1 mm die, 48 pads, seal ring, 658.8 µm core.</figcaption></figure>`;
     hero.innerHTML=f;ovl.innerHTML=f;
   }
+}
+
+function padRingSVG(){
+  const P=window.SITE_PADS||[],H=1000;
+  const col={in:'#1f8a83',out:'#7a4fd8',corner:'#2a2638'};
+  let s=`<rect width="1000" height="1000" fill="#0f0d17"/><rect x="4" y="4" width="992" height="992" fill="none" stroke="#c0392b" stroke-width="5"/>`;
+  s+=`<rect x="170.6" y="170.6" width="658.8" height="658.8" fill="#1c1830" stroke="#7a4fd8" stroke-width="2"/>`;
+  s+=`<text x="500" y="490" text-anchor="middle" fill="#cfc6f5" style="font:600 30px system-ui">core</text><text x="500" y="526" text-anchor="middle" fill="#8f86b8" style="font:20px system-ui">658.8 µm × 658.8 µm</text>`;
+  P.forEach(p=>{
+    const [x0,y0,x1,y1]=p.b,w=x1-x0,h=y1-y0,y=H-y1;
+    const fill=p.d==='pwr'?(p.s.endsWith('IO')?'#8a6a4a':'#c9832b'):col[p.d];
+    s+=`<rect x="${x0}" y="${y}" width="${w}" height="${h}" fill="${fill}" rx="2"/>`;
+    if(p.d==='corner')return;
+    const cx=x0+w/2,cy=y+h/2,lab=p.s.replace('pdm_in','pdm');
+    const rot=w<h?' rotate(-90)':'';
+    s+=`<text transform="translate(${cx} ${cy})${rot}" text-anchor="middle" dominant-baseline="central" fill="#fff" style="font:${rot?400:600} 15px Consolas,monospace">${esc(lab)}</text>`;
+  });
+  return svg(1000,1000,s);
 }
 function floorplanSVG(){
   const S=1000,core=658.8,off=(S-core)/2;let s=`<rect width="${S}" height="${S}" fill="#0f0d17"/><rect x="6" y="6" width="${S-12}" height="${S-12}" fill="none" stroke="#3b3550" stroke-width="10"/>`;
@@ -312,7 +330,9 @@ function lightbox(){
   const lb=$('#lightbox'),im=lb.querySelector('img');
   document.addEventListener('click',e=>{
     const t=e.target;
-    if(t.matches('.shot img,.fig img')){im.src=t.src;lb.classList.add('show');}
+    const pr=t.closest('.padring');
+    if(pr){im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(pr.innerHTML);lb.classList.add('show');}
+    else if(t.matches('.shot img,.fig img')){im.src=t.src;lb.classList.add('show');}
     else if(t.closest('#lightbox'))lb.classList.remove('show');
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('show');});

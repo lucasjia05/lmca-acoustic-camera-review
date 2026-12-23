@@ -189,3 +189,6 @@ tr.exp td:last-child::after{content:"";position:absolute;right:10px;top:13px;wid
 tr.exp.open td:last-child::after{transform:rotate(-135deg);top:16px}
 tr.why td{color:var(--muted);font-size:13px;padding:2px 10px 12px 14px;border-left:2px solid var(--accent-soft)}
 tr.exp.open td{border-bottom-color:transparent}
+.padring{background:#000;aspect-ratio:771/688;display:flex;justify-content:center;cursor:zoom-in}
+.padring svg{height:100%;width:auto}
+.lightbox .padbig{width:min(92vh,94vw);height:min(92vh,94vw)}
