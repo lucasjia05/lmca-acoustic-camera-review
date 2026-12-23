@@ -3,239 +3,273 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LMCA acoustic camera: design review</title>
-<link rel="stylesheet" href="review.css?v=rebuild-5">
+<title>LMCA: an ultrasonic acoustic camera chip</title>
+<link rel="stylesheet" href="site.css?v=1">
+<script>try{var m=localStorage.getItem("lmca-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=m}catch(e){}</script>
 </head>
 <body>
+<div class="bar"><div class="bar-in">
+  <a class="brand" href="#overview">LMCA <span>acoustic camera</span></a>
+  <nav class="tabs">
+    <a href="#overview" data-page="overview">Overview</a>
+    <a href="#spec" data-page="spec">Spec</a>
+    <a href="#architecture" data-page="architecture">Architecture</a>
+    <a href="#verification" data-page="verification">Verification</a>
+    <a href="#tapeout" data-page="tapeout">Tapeout</a>
+    <a href="#results" data-page="results">Results</a>
+    <a href="#bringup" data-page="bringup">Bring-up</a>
+    <a href="#history" data-page="history">History</a>
+  </nav>
+  <button class="theme" id="theme" title="Light / dark" aria-label="Switch light or dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></div>
 <main>
-<header class="top">
-  <h1>LMCA acoustic camera: design review</h1>
-  <span class="muted">Updated 2026-12-16</span>
-</header>
-<p class="muted">A drone-mounted acoustic camera chip that locates partial discharge from its ultrasound. This page records each design decision with the evidence behind it. The earlier page, with the layout, precision and algorithm studies, is kept unchanged in the <a href="archive.html">archive</a>.</p>
-<nav class="tabs"><a href="#chip" data-page="chip">Chip now</a><a href="#decisions" data-page="decisions">Decisions</a><a href="#d-scan" data-page="d-scan">1. Scan chain</a><a href="#d-settings" data-page="d-settings">2. Settings</a><a href="#open" data-page="open">Open</a><a href="archive.html" class="ext">Archive</a></nav>
 
-
-<section class="page" id="chip" hidden>
-<h2>Chip now</h2>
-<div class="wrap"><table>
-<tr><th>Item</th><th>Value</th></tr>
-<tr><td>Process and size</td><td>TSMC 65 nm LP, 1 mm² die, about 0.434 mm² core</td></tr>
-<tr><td>Microphones</td><td>32 PDM microphones on 16 pins, 0.20 m spiral array. The chip makes the microphone clock (<code>mic_clk</code>, 3.072 MHz)</td></tr>
-<tr><td>Front end</td><td>Decimator to 16-bit samples at 192 kS/s</td></tr>
-<tr><td>Transform</td><td>512-sample Hann window, 18 frequency bins, 20.2 to 39.4 kHz by default (bins can be changed over UART)</td></tr>
-<tr><td>Beamformer</td><td>Delay and sum over 441 directions (±30° in 3° steps)</td></tr>
-<tr><td>Output</td><td>One 48-bit power value per direction, 40 fraction bits, over UART at 921.6 kbaud with a CRC-16</td></tr>
-<tr><td>Clock</td><td>98.304 MHz</td></tr>
-<tr><td>Test</td><td>One scan chain through all 35,252 flip-flops, on its own pins</td></tr>
-<tr><td>Signal pins</td><td>29, without power</td></tr>
-<tr><td>65 nm synthesis</td><td>Current design, with programmable bins: 325,790 µm² of cells, 0 errors, timing met with no margin</td></tr>
-<tr><td>Place and route</td><td>Without programmable bins: timing met, 0 routing rule violations, 0.434 mm² core 91% full, one slightly slow net. With them: running, in a larger 0.468 mm² trial core. No pads yet</td></tr>
-</table></div>
-</section>
-<section class="page" id="decisions" hidden>
-<h2>Decisions</h2>
-<div class="wrap"><table>
-<tr><th>#</th><th>Decision</th><th>State</th><th>Verified by</th></tr>
-<tr><td>1</td><td><a href="#d-scan">Scan: one chain through every flip-flop, on dedicated pins</a></td><td><span class="tag ok">in main</span></td><td>65 nm synthesis and scan rule check on the full chip. Shift test on the full chip not run.</td></tr>
-<tr><td>2</td><td><a href="#d-settings">Microphone clock and UART dividers loaded through the scan pins</a></td><td><span class="tag ok">in main</span></td><td>Full-chip simulation at 4 divider settings, 65 nm synthesis</td></tr>
-<tr><td>3</td><td><a href="#d-settings">Microphone clock made on the chip: <code>mic_clk</code> output replaces the <code>pdm_sync</code> input</a></td><td><span class="tag ok">in main</span></td><td>Full-chip simulation. Pad wrapper and FPGA bridge not updated yet.</td></tr>
-<tr><td>4</td><td><a href="#d-settings">Frequency bins and microphone positions uploaded over UART</a></td><td><span class="tag ok">in main</span></td><td>Simulation, 65 nm synthesis</td></tr>
-<tr><td>5</td><td>Debug taps removed: the scan chain reads every register</td><td><span class="tag ok">in main</span></td><td>Full-chip simulation</td></tr>
-<tr><td>6</td><td><a href="#d-settings">Accumulator 23 bits, Hann window, decimation by 16</a></td><td><span class="tag ok">in main</span></td><td>Detection study: 22 bits is the least that keeps quiet scenes</td></tr>
-</table></div>
-</section>
-<section class="page" id="d-map-scale" hidden>
-<h2>1. Map scale: 32 to 40 fraction bits</h2>
-<div class="card">
-<p><b>Decision.</b> Each direction's power is sent as a 48-bit number. The binary point moved from 32 to 40 fraction bits, so the smallest step is 256 times finer. The output is still 48 bits.</p>
-<p><b>Why.</b> At 32, the chip discarded the lowest 12 bits of each power value before sending it. In quiet scenes every cell, including the source's, read 0, 1 or 2, so most of the small amount a faint source adds was rounded away in each map and averaging had less to recover. At 40 it discards 4 bits.</p>
-<p><b>Size of the gain.</b> About 1.5 dB in quiet scenes, and nothing with drone noise. It does not make a single map readable; it makes averaging work better.</p>
-<p><b>Cost.</b> One constant in a shift. No storage: the map is sent one direction at a time. +232 µm² at 45 nm (0.06%), timing unchanged.</p>
+<!-- ============================== OVERVIEW ============================== -->
+<section class="page" id="overview" hidden>
+<div class="hero">
+  <div>
+    <div class="kicker">UCSB × Lockheed Martin capstone · 2026–27</div>
+    <h1>An ultrasonic acoustic camera on a 1&nbsp;mm² chip</h1>
+    <p class="lead">32 microphones listen at 20–40 kHz, where partial discharge on power lines is loud and drones are quieter. The chip turns their raw bit streams into a 21 × 21 map of where the sound comes from, 32 times a second, and sends it out over a UART.</p>
+    <div class="stats">
+      <div class="stat"><b>65 nm</b><span>TSMC LP, 1 × 1 mm die</span></div>
+      <div class="stat"><b>32</b><span>PDM microphones</span></div>
+      <div class="stat"><b>18 bins</b><span>20.25–39.4 kHz</span></div>
+      <div class="stat"><b>441</b><span>directions, ±30° in 3°</span></div>
+      <div class="stat"><b>98.3 MHz</b><span>one clock domain</span></div>
+      <div class="stat"><b>~32 maps/s</b><span>UART, 921.6 kbaud</span></div>
+      <div class="stat"><b>35,262</b><span>flip-flops, one scan chain</span></div>
+      <div class="stat"><b>0.434 mm²</b><span>core, 78% logic</span></div>
+    </div>
+  </div>
+  <div class="hero-img" id="hero-img"></div>
 </div>
 
-<h3>The scene</h3>
-<div class="wrap"><table>
-<tr><th>Setting</th><th>Value</th></tr>
-<tr><td>Source</td><td>Partial discharge pulses, 40 dB SPL at 1 m (long-term mean, 20 to 40 kHz), flat spectrum</td></tr>
-<tr><td>Distance</td><td>5 m, on the ground, no drone noise</td></tr>
-<tr><td>Level at the array</td><td>About 21 to 24 dB SPL (−90 to −87 dBFS) after spreading and air absorption</td></tr>
-<tr><td>Noise per microphone, in band</td><td>−73 dBFS from the microphone's converter after decimation; microphone self-noise −86 dBFS</td></tr>
-<tr><td>Signal to noise, per microphone</td><td>About −14 to −17 dB</td></tr>
-<tr><td>Chip configuration</td><td>Tape-out: 32 microphones, 18 bins, 512 samples per map, 32 maps per second</td></tr>
-<tr><td>Trial shown</td><td>Trial 32 of 48, the one closest to the median result; source at azimuth 12.7°, elevation −16.7°</td></tr>
-</table></div>
-<p class="note">Both versions process the same microphone samples. Only the map scale differs.</p>
-
-<h3>Before and after, same samples</h3>
-<div class="legend">
-  <span>lowest</span><span class="ramp"></span><span>highest value in that map</span>
-  <span><span class="sw zero"></span>exactly zero</span>
-  <span><span class="sw ring"></span>true source</span>
-  <span><span class="sw box"></span>peak of the average</span>
+<h3>What happens to the sound</h3>
+<div class="chain" id="ov-chain">
+  <div class="step"><b>32 mics</b><span>1-bit PDM, 3.072 MHz</span></div><div class="arr">→</div>
+  <div class="step"><b>Decimator</b><span>CIC ÷16 → 16-bit, 192 kS/s</span></div><div class="arr">→</div>
+  <div class="step"><b>Window + DFT</b><span>512 Hann, 18 bins</span></div><div class="arr">→</div>
+  <div class="step"><b>Delay and sum</b><span>phase-steer 441 directions</span></div><div class="arr">→</div>
+  <div class="step"><b>Power map</b><span>48-bit per direction</span></div><div class="arr">→</div>
+  <div class="step"><b>UART</b><span>packet + CRC-16</span></div>
 </div>
-<div class="maps" id="map-scale-maps"></div>
-<p class="note">Hover a cell for its value. Neither single map shows the source: it is about 15 dB below each microphone's noise, and one map detects it 7% of the time before and 8% after. The difference appears in the one-second average, where the source stands further above the rest of the map. No 10-second maps are shown because each saved trial is one second long.</p>
 
-<h3>What the rounding did at the source's own cell</h3>
-<div class="wrap"><table>
-<tr><th>Scale</th><th>Value at the source cell in the first 12 maps of this trial</th></tr>
-<tr><td>32</td><td id="cell32"></td></tr>
-<tr><td>40</td><td id="cell40"></td></tr>
-</table></div>
-<p class="note">A reading of 1 at scale 32 covers everything from 256 to 511 at scale 40. The zeros elsewhere in the map are not themselves a loss; they are the visible sign that the whole map sat at the bottom of its number range.</p>
+<div class="cards">
+  <div class="card">
+    <h3>Spec</h3>
+    <div class="fig" id="ov-mics"></div>
+    <ul><li>32 mics on a 0.20 m spiral; positions and bins can be uploaded</li><li>Everything fixed in silicon is on one page</li></ul>
+    <a class="go" href="#spec">Spec sheet →</a>
+  </div>
+  <div class="card">
+    <h3>Architecture</h3>
+    <div class="fig" id="ov-bd"></div>
+    <ul><li>One shared complex multiplier does both the DFT and the beamforming</li><li>All storage is flip-flops in clock-gated shift rings: no SRAM</li></ul>
+    <a class="go" href="#architecture">Block diagram →</a>
+  </div>
+  <div class="card">
+    <h3>Verification</h3>
+    <div class="fig" id="ov-wave"></div>
+    <ul><li>Every map checked bit for bit against a Python model</li><li>Pins-only bench runs unchanged on RTL and gate-level netlists</li></ul>
+    <a class="go" href="#verification">Tests and waveforms →</a>
+  </div>
+  <div class="card">
+    <h3>Tapeout</h3>
+    <div class="fig" id="ov-layout"></div>
+    <ul><li>Design Compiler → Innovus → fill → Calibre on the course server</li><li>LVS clean, antenna clean, timing met; DRC density fix in progress</li></ul>
+    <a class="go" href="#tapeout">Layout and signoff →</a>
+  </div>
+</div>
+<div class="minis">
+  <div class="mini"><b><a href="#results">Results</a></b>A source 15 dB below each microphone's noise still shows up in the map.</div>
+  <div class="mini"><b><a href="#bringup">Bring-up</a></b>An FPGA board drives the chip and checks its maps against recorded ones.</div>
+  <div class="mini"><b><a href="#history">History</a></b>From a 1–4 kHz voice locator in October to this chip in December.</div>
+</div>
+</section>
 
-<h3>How far the source stands out, all 48 trials</h3>
-<p class="note">Margin: the one-second average at the source cell, minus the mean of the other 440 cells, divided by their spread. Each dot is one trial; above the dashed line means the new scale is better.</p>
-<div id="map-scale-scatter" style="max-width:420px"></div>
-<p class="note">The margin rose in 48 of 48 trials. Median 5.5 at scale 32 and 8.1 at scale 40, about 1.6 dB. The outlined dot is the trial shown above.</p>
+<!-- ============================== SPEC ============================== -->
+<section class="page" id="spec" hidden>
+<h2>Spec sheet</h2>
+<p class="lead">What the taped-out chip does. "Loadable" values are defaults that can be changed after fabrication.</p>
+<table class="spec">
+<tr class="grp"><td colspan="2">Application</td></tr>
+<tr><td class="k">Target</td><td>Partial discharge on power lines and towers, located from a drone</td></tr>
+<tr><td class="k">Band</td><td>20–40 kHz ultrasound<details><summary></summary><div>Partial discharge is broadband and strong in ultrasound, and propeller noise falls off above about 20 kHz. Air absorption limits the top end.</div></details></td></tr>
+<tr><td class="k">Output</td><td>Power at each of 441 directions, as a map</td></tr>
 
-<h3>Results over all trials</h3>
-<div class="wrap"><table>
-<tr><th>Measure (ground, no drone)</th><th class="n">Scale 32</th><th class="n">Scale 40</th></tr>
-<tr><td>Median map value, in output steps</td><td class="n">0.66</td><td class="n">295</td></tr>
-<tr><td>5 m: source margin in the 1 s average, median of 48 trials</td><td class="n">5.5</td><td class="n">8.1</td></tr>
-<tr><td>5 m: one-second peak lands on the source (48 trials)</td><td class="n">39</td><td class="n">45</td></tr>
-<tr><td>5 m: source level needed for 90% detection with 10 s averaging, relative to this source</td><td class="n">−3.8 dB</td><td class="n">−5.2 dB</td></tr>
-<tr><td>5 m: detected, one map</td><td class="n">7%</td><td class="n">8%</td></tr>
-<tr><td>5 m: detected, 1 s average</td><td class="n">75%</td><td class="n">94%</td></tr>
-<tr><td>5 m: detected, 10 s average</td><td class="n">100%</td><td class="n">100%</td></tr>
-<tr><td>10 m: detected, 10 s average (20 trials)</td><td class="n">5%</td><td class="n">20%</td></tr>
-<tr><td>With drone noise, 1 m, 10 s average</td><td class="n">0%</td><td class="n">0%</td></tr>
-</table></div>
-<p class="note">Detected means above a threshold set for 1% false alarms and within 3° of the true direction. The finer scale helps only where the chip's own rounding was the limit; with a drone, its noise is far above the rounding floor.</p>
+<tr class="grp"><td colspan="2">Microphones</td></tr>
+<tr><td class="k">Count, type</td><td>32 PDM MEMS, two per data pin (one per clock edge)</td></tr>
+<tr><td class="k">Array</td><td>Flat 0.20 m sunflower spiral (loadable)<details><summary></summary><div>0.20 m gives a ~3° beam, matching the 3° direction grid. Larger arrays lose 2.5–6 dB between grid points; smaller ones cannot separate two sources 6° apart. A centre-dense variant was only 0.2–0.7 dB better (2026-12-22 study).</div></details></td></tr>
+<tr><td class="k">Microphone clock</td><td>3.072 MHz, made on chip (<code>mic_clk</code> = clk ÷ 32, loadable)</td></tr>
 
-<h3>Verification record</h3>
-<div class="wrap"><table>
-<tr><th>Date</th><th>Check</th><th>Tool</th><th>Result</th></tr>
-<tr><td>2026-12-11</td><td>Detection before and after on identical samples, 48 trials per condition</td><td>Bit-exact model</td><td><span class="tag ok">pass</span> table above</td></tr>
-<tr><td>2026-12-11</td><td>Headroom in the loudest test scenes</td><td>Bit-exact model</td><td><span class="tag ok">pass</span> largest map value 2<sup>38.4</sup> of 2<sup>48</sup>; clipping flag never set</td></tr>
-<tr><td>2026-12-11</td><td>Quick regression and two full-size chip scenes</td><td>Icarus</td><td><span class="tag ok">pass</span> 16 of 16</td></tr>
-<tr><td>2026-12-11</td><td>Full regression with deliberately broken variants</td><td>Verilator</td><td><span class="tag ok">pass</span> 28 of 28 cases, 38 of 38 faults caught</td></tr>
-<tr><td>2026-12-11</td><td>Lint, power-up patterns, unknown-value propagation</td><td>Verilator, Icarus</td><td><span class="tag ok">pass</span></td></tr>
-<tr><td>2026-12-11</td><td>Synthesis at 45 nm</td><td>Design Compiler</td><td><span class="tag ok">pass</span> +232 µm², setup slack +0.85 ns unchanged</td></tr>
-<tr><td>2026-12-11</td><td>Gate-level simulation of the synthesized netlist</td><td>VCS</td><td><span class="tag ok">pass</span> first packet exact</td></tr>
-<tr><td></td><td>FPGA board</td><td></td><td><span class="tag todo">not run</span> the FPGA configuration is still at scale 32</td></tr>
-<tr><td></td><td>65 nm synthesis and place and route with this change</td><td></td><td><span class="tag todo">not run</span> the pilot predates it</td></tr>
-</table></div>
+<tr class="grp"><td colspan="2">Signal processing</td></tr>
+<tr><td class="k">Decimation</td><td>CIC, order 3, ÷16 → 16-bit PCM at 192 kS/s</td></tr>
+<tr><td class="k">Frame</td><td>512 samples (2.67 ms), Hann window<details><summary></summary><div>512 beat 256 by 6–7 dB on discharge-like pulses. Hann keeps the DFT sums inside 23 bits (a rectangular window would overflow).</div></details></td></tr>
+<tr><td class="k">Frequency bins</td><td>18, bins 54, 57 … 105 = 20.25–39.4 kHz, every 1.125 kHz (loadable)<details><summary></summary><div>18 is the most that fits the area budget while keeping up with live microphones. Even spacing: the drone is unknown, so no frequency is avoided.</div></details></td></tr>
+<tr><td class="k">DFT accumulators</td><td>23 bits (14 fractional)<details><summary></summary><div>22 bits is the narrowest that still detects quiet scenes; one bit of margin.</div></details></td></tr>
+<tr><td class="k">Beamformer</td><td>Frequency-domain delay and sum, far field</td></tr>
+<tr><td class="k">Directions</td><td>441: azimuth and elevation ±30° in 3° steps</td></tr>
+<tr><td class="k">Map value</td><td>48 bits per direction, 40 fractional</td></tr>
+<tr><td class="k">Map rate</td><td>About 32 maps/s (31.6 ms per map)</td></tr>
+
+<tr class="grp"><td colspan="2">Interfaces</td></tr>
+<tr><td class="k">Map output</td><td>UART 921.6 kbaud (clk ÷ 107), 2,657-byte packet with CRC-16</td></tr>
+<tr><td class="k">Control input</td><td>UART: mic positions and bins, framed with CRC-8</td></tr>
+<tr><td class="k">Status</td><td>3 pins: heartbeat, clipped, input overrun</td></tr>
+<tr><td class="k">Signal pins</td><td>29<details><summary></summary><div><code>clk</code>, <code>rst_n</code>, <code>pdm_in[15:0]</code>, <code>mic_clk</code>, <code>uart_rx</code>, <code>uart_tx</code>, <code>status[2:0]</code>, <code>scan_en</code>, <code>test_mode</code>, <code>scan_clk</code>, <code>scan_in</code>, <code>scan_out</code>.</div></details></td></tr>
+
+<tr class="grp"><td colspan="2">Silicon</td></tr>
+<tr><td class="k">Process</td><td>TSMC 65 nm LP, 9 metal layers</td></tr>
+<tr><td class="k">Die, core</td><td>1 × 1 mm with pads and seal ring; core 658.8 µm square (0.434 mm²)</td></tr>
+<tr><td class="k">Clock</td><td>98.304 MHz, one domain, 10 clock gates<details><summary></summary><div>98.304 MHz = 32 × 3.072 MHz, so every microphone clock period is a whole number of chip clocks. If the chip runs slower, the microphone divider can be reloaded (e.g. 73.728 MHz ÷ 24).</div></details></td></tr>
+<tr><td class="k">Cells</td><td>327,864 µm² after synthesis; 78% of the core after place and route</td></tr>
+<tr><td class="k">Storage</td><td>Flip-flops only: two spectrum rings of 576 × 23 bits, no SRAM</td></tr>
+<tr><td class="k">Timing</td><td>Setup +0.013 ns, hold +0.046 ns at 98.304 MHz after routing</td></tr>
+<tr><td class="k">Test</td><td>One scan chain through all 35,262 flip-flops, on its own pins</td></tr>
+<tr><td class="k">Power</td><td>Estimate ≤ 13 mW (45 nm stand-in); not yet measured in 65 nm</td></tr>
+</table>
 </section>
-<section class="page" id="d-sample-delay" hidden>
-<h2>2. Microphone sample delay: 8 to 12 clocks</h2>
-<div class="card"><p><b>Decision.</b> Read each data pin 12 clocks after the <code>pdm_sync</code> edge, not 8. <b>Why.</b> Data can only arrive late, so the tolerance on the early side was wasted. <b>Cost.</b> None: a constant.</p></div>
-<div class="wrap"><svg class="diagram" viewBox="0 0 720 240" role="img" aria-label="Tolerance to late data with the sample point at 8 and at 12 clocks" style="max-width:720px"><defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="dah"/></marker></defs><line x1="150" y1="40" x2="150" y2="196" class="dg" /><text x="150" y="214" text-anchor="middle" class="da" >-8</text><line x1="238" y1="40" x2="238" y2="196" class="dg" /><text x="238" y="214" text-anchor="middle" class="da" >-4</text><line x1="326" y1="40" x2="326" y2="196" class="dg" /><text x="326" y="214" text-anchor="middle" class="da" >0</text><line x1="414" y1="40" x2="414" y2="196" class="dg" /><text x="414" y="214" text-anchor="middle" class="da" >+4</text><line x1="502" y1="40" x2="502" y2="196" class="dg" /><text x="502" y="214" text-anchor="middle" class="da" >+8</text><line x1="590" y1="40" x2="590" y2="196" class="dg" /><text x="590" y="214" text-anchor="middle" class="da" >+12</text><line x1="678" y1="40" x2="678" y2="196" class="dg" /><text x="678" y="214" text-anchor="middle" class="da" >+16</text><text x="414" y="232" text-anchor="middle" class="da" >clocks after the pdm_sync edge (1 clock = 10.2 ns)</text><line x1="326" y1="30" x2="326" y2="196" class="dl" /><text x="320.0" y="22" text-anchor="end" class="da" >sync edge</text><line x1="678" y1="30" x2="678" y2="196" class="dl" stroke-dasharray="4 4"/><text x="678" y="22" text-anchor="middle" class="da" >other microphone starts</text><line x1="330" y1="52" x2="568" y2="52" class="dl" marker-end="url(#ah1)"/><text x="334" y="46" text-anchor="start" class="da" >real delays only push data later (microphone, board, pads)</text><text x="140" y="102" text-anchor="end" class="dt" >Before: sample at 8</text><rect x="172" y="78" width="330" height="36" rx="4" class="dfill" /><rect x="172" y="78" width="154" height="36" rx="4" class="dwaste" /><text x="249.0" y="101" text-anchor="middle" class="da" >never used</text><text x="414.0" y="101" text-anchor="middle" class="dtw" >up to 8 clocks late (81 ns)</text><line x1="502" y1="72" x2="502" y2="120" class="dmark" /><text x="510.0" y="101.0" text-anchor="start" class="da" >sample point</text><text x="140" y="162" text-anchor="end" class="dt" >After: sample at 12</text><rect x="260" y="138" width="330" height="36" rx="4" class="dfill" /><rect x="260" y="138" width="66" height="36" rx="4" class="dwaste" /><text x="293.0" y="161" text-anchor="middle" class="da" >guard</text><text x="458" y="161" text-anchor="middle" class="dtw" >data may arrive up to 12 clocks late (122 ns)</text><line x1="590" y1="132" x2="590" y2="180" class="dmark" /><text x="598.0" y="161.0" text-anchor="start" class="da" >sample point</text></svg></div>
-<h3>Verification record</h3>
-<div class="wrap"><table><tr><th>Check</th><th>Tool</th><th>Result</th></tr><tr><td>Sweep of data lateness: passes from −3 to +12 clocks, fails outside</td><td>Icarus</td><td><span class="tag ok">pass</span></td></tr><tr><td>Full-size chip test, 3 frames, every sample bit-exact</td><td>Icarus, Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Full regression: 28 of 28 cases, 38 of 38 broken variants caught, including one that samples too early</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Microphones → FPGA → link → chip simulation</td><td>Verilator</td><td><span class="tag ok">pass</span> first map exact</td></tr><tr><td>Synthesis at 45 nm: area and timing unchanged</td><td>Design Compiler</td><td><span class="tag ok">pass</span></td></tr><tr><td>Gate-level simulation</td><td>VCS</td><td><span class="tag ok">pass</span></td></tr><tr><td>Real microphone timing against the datasheets, with the board</td><td></td><td><span class="tag todo">not run</span> microphone clock routing not designed yet</td></tr><tr><td>FPGA board</td><td></td><td>not applicable: the value exists only in the chip configuration</td></tr></table></div>
-<p class="note">The windows are from ideal simulation with all pins equal. Allow one clock less on each side.</p>
+
+<!-- ============================== ARCHITECTURE ============================== -->
+<section class="page" id="architecture" hidden>
+<div class="split">
+  <aside class="side" id="side-rtl"></aside>
+  <div>
+    <h2>Architecture</h2>
+    <p class="lead">Click a block for what it does; the matching RTL file lights up on the left.</p>
+    <div class="fileinfo" id="info-rtl"></div>
+    <div class="diagram-wrap" id="bd-wrap"></div>
+    <div class="blkinfo" id="blkinfo">One arithmetic engine updates the selected DFT bins as samples arrive, then applies delay and sum to each direction. There is no frame buffer and no map buffer: the map leaves the chip one direction at a time.</div>
+
+    <h3>Parameters</h3>
+    <table>
+    <tr><th>Parameter</th><th>Value</th><th>Fixed or loadable</th></tr>
+    <tr><td>Microphones</td><td>32<details><summary></summary><div>The 32-mic array of the design review. 40 would need 12 bins; 30 left two pins unused. Fewer can be used, never more.</div></details></td><td>fixed</td></tr>
+    <tr><td>Frame length N</td><td>512<details><summary></summary><div>6–7 dB better than 256 on pulses. Costs no storage: samples are not buffered, only the bin sums.</div></details></td><td>fixed</td></tr>
+    <tr><td>Bins</td><td>18 slots<details><summary></summary><div>Each bin is a 32 × 23-bit complex ring: bins are what cost area. Two bins per clock (<code>dual_bin</code>) are needed to keep up with live microphones at 18.</div></details></td><td>bin numbers loadable</td></tr>
+    <tr><td>Window</td><td>Hann<details><summary></summary><div>Low sidelobes; keeps the worst-case sum at 90% of the 23-bit range.</div></details></td><td>fixed</td></tr>
+    <tr><td>Accumulator</td><td>23 bits, 14 fractional<details><summary></summary><div>22 is the floor for quiet scenes.</div></details></td><td>fixed</td></tr>
+    <tr><td>Direction grid</td><td>21 × 21, ±30°, 3°<details><summary></summary><div>Matches the 0.20 m array's beam width at the top of the band. A 1.5° grid quadruples the DAS time.</div></details></td><td>fixed</td></tr>
+    <tr><td>Map scale</td><td>48 bits, 40 fractional<details><summary></summary><div>At 32 fractional bits quiet maps rounded to 0–2; 40 keeps the faint source and helps averaging by ~1.5 dB.</div></details></td><td>fixed</td></tr>
+    <tr><td>PDM sample point</td><td>12 clocks after the <code>mic_clk</code> edge<details><summary></summary><div>Data can only arrive late, so all the tolerance goes on the late side: correct from −3 to +12 clocks.</div></details></td><td>fixed</td></tr>
+    <tr><td>Mic clock, UART dividers</td><td>÷32, ÷107<details><summary></summary><div>Loaded through the scan pins, so the bins keep their frequencies if the chip must run slower.</div></details></td><td>loadable</td></tr>
+    <tr><td>Mic positions</td><td>0.20 m spiral<details><summary></summary><div>The PCB is not designed yet; the real board's positions get uploaded.</div></details></td><td>loadable</td></tr>
+    </table>
+  </div>
+</div>
 </section>
-<section class="page" id="d-taps" hidden>
-<h2>3. No scan chains; read-only debug taps (replaced 2026-12-16 by the scan chain)</h2>
-<div class="card"><p><b>Decision.</b> Drop scan chains. Add two read-only taps so a wrong map can be traced to the decimator, the DFT or the beamformer. <b>Why.</b> Scan is for manufacturing test on a tester, which this project does not have. <b>Cost.</b> Six pins, 140 flip-flops.</p></div>
-<div class="wrap"><svg class="diagram" viewBox="0 0 770 180" role="img" aria-label="Signal chain with the two tap points" style="max-width:770px"><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="dah"/></marker></defs><rect x="10" y="30" width="104" height="44" rx="4" class="db" /><text x="62.0" y="57" text-anchor="middle" class="dt" >32 mics</text><line x1="114" y1="52" x2="134" y2="52" class="dl" marker-end="url(#ah2)"/><rect x="136" y="30" width="104" height="44" rx="4" class="db" /><text x="188.0" y="57" text-anchor="middle" class="dt" >Decimator</text><line x1="240" y1="52" x2="260" y2="52" class="dl" marker-end="url(#ah2)"/><rect x="262" y="30" width="104" height="44" rx="4" class="db" /><text x="314.0" y="57" text-anchor="middle" class="dt" >Window + DFT</text><line x1="366" y1="52" x2="386" y2="52" class="dl" marker-end="url(#ah2)"/><rect x="388" y="30" width="104" height="44" rx="4" class="db" /><text x="440.0" y="57" text-anchor="middle" class="dt" >Spectrum store</text><line x1="492" y1="52" x2="512" y2="52" class="dl" marker-end="url(#ah2)"/><rect x="514" y="30" width="104" height="44" rx="4" class="db" /><text x="566.0" y="57" text-anchor="middle" class="dt" >Delay and sum</text><line x1="618" y1="52" x2="638" y2="52" class="dl" marker-end="url(#ah2)"/><rect x="640" y="30" width="104" height="44" rx="4" class="db" /><text x="692.0" y="57" text-anchor="middle" class="dt" >UART</text><line x1="251.0" y1="52" x2="251.0" y2="128" class="dtap" /><line x1="503.0" y1="52" x2="503.0" y2="128" class="dtap" /><text x="257.0" y="100" text-anchor="start" class="da" >PCM tap</text><text x="509.0" y="100" text-anchor="start" class="da" >spectrum tap</text><rect x="211.0" y="128" width="332.0" height="40" rx="4" class="dfill" /><text x="377.0" y="153" text-anchor="middle" class="dtw" >Debug tap: read only, 140 flip-flops</text><line x1="543.0" y1="148" x2="623.0" y2="148" class="dl" marker-end="url(#ah2)"/><text x="629.0" y="144" text-anchor="start" class="da" >6 pins: select (2), clock,</text><text x="629.0" y="160" text-anchor="start" class="da" >frame, data (2)</text><text x="692.0" y="92" text-anchor="middle" class="da" >map packets,</text><text x="692.0" y="106" text-anchor="middle" class="da" >unchanged</text></svg></div>
-<div class="wrap"><svg class="diagram" viewBox="0 0 720 78" role="img" aria-label="Area cost of scan chains against debug taps" style="max-width:720px"><defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="dah"/></marker></defs><text x="0" y="24" text-anchor="start" class="dt" >Scan chains</text><rect x="120" y="8" width="450" height="24" rx="4" class="dwaste" /><rect x="120" y="8" width="300" height="24" rx="4" class="dbad" /><text x="578" y="25" text-anchor="start" class="da" >+10 to 15% (estimate, not built)</text><text x="0" y="62" text-anchor="start" class="dt" >Debug taps</text><rect x="120" y="46" width="25.8" height="24" rx="4" class="dfill" /><text x="153.8" y="63" text-anchor="start" class="da" >+0.86% (synthesized, 45 nm)</text></svg></div>
-<div class="wrap"><svg class="diagram" viewBox="0 0 722 172" role="img" aria-label="Bit layout of the two 80-bit tap packets" style="max-width:722px"><defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="dah"/></marker></defs><text x="0" y="14" text-anchor="start" class="dt" >PCM packet, one per sample (header: type, taken, first, group, count)</text><rect x="0" y="20" width="142" height="34" rx="4" class="db" /><text x="71.0" y="42" text-anchor="middle" class="da" >header</text><text x="71.0" y="68" text-anchor="middle" class="da" >16</text><rect x="144" y="20" width="142" height="34" rx="4" class="dfill" /><text x="215.0" y="42" text-anchor="middle" class="dtw" >mic 4g</text><text x="215.0" y="68" text-anchor="middle" class="da" >16</text><rect x="288" y="20" width="142" height="34" rx="4" class="dfill" /><text x="359.0" y="42" text-anchor="middle" class="dtw" >mic 4g+1</text><text x="359.0" y="68" text-anchor="middle" class="da" >16</text><rect x="432" y="20" width="142" height="34" rx="4" class="dfill" /><text x="503.0" y="42" text-anchor="middle" class="dtw" >mic 4g+2</text><text x="503.0" y="68" text-anchor="middle" class="da" >16</text><rect x="576" y="20" width="142" height="34" rx="4" class="dfill" /><text x="647.0" y="42" text-anchor="middle" class="dtw" >mic 4g+3</text><text x="647.0" y="68" text-anchor="middle" class="da" >16</text><text x="0" y="98" text-anchor="start" class="dt" >Spectrum packet, one stored DFT value</text><rect x="0" y="104" width="16" height="34" rx="4" class="db" /><text x="8.0" y="126" text-anchor="middle" class="da" ></text><text x="8.0" y="152" text-anchor="middle" class="da" >2</text><rect x="18" y="104" width="70" height="34" rx="4" class="db" /><text x="53.0" y="126" text-anchor="middle" class="da" >map no.</text><text x="53.0" y="152" text-anchor="middle" class="da" >8</text><rect x="90" y="104" width="106" height="34" rx="4" class="db" /><text x="143.0" y="126" text-anchor="middle" class="da" >word index</text><text x="143.0" y="152" text-anchor="middle" class="da" >12</text><rect x="198" y="104" width="106" height="34" rx="4" class="db" /><text x="251.0" y="126" text-anchor="middle" class="da" >zero</text><text x="251.0" y="152" text-anchor="middle" class="da" >12</text><rect x="306" y="104" width="205" height="34" rx="4" class="dfill" /><text x="408.5" y="126" text-anchor="middle" class="dtw" >real</text><text x="408.5" y="152" text-anchor="middle" class="da" >23</text><rect x="513" y="104" width="205" height="34" rx="4" class="dfill" /><text x="615.5" y="126" text-anchor="middle" class="dtw" >imaginary</text><text x="615.5" y="152" text-anchor="middle" class="da" >23</text><text x="720" y="168" text-anchor="end" class="da" >bits</text></svg></div>
-<p class="note">Tap clock is the chip clock ÷ 8 (12.3 MHz). PCM: 4 microphones per sample, all 32 every 21 ms. The UART map output keeps running while a tap is on. Built only in the ASIC configuration.</p>
-<h3>Verification record</h3>
-<div class="wrap"><table><tr><th>Check</th><th>Tool</th><th>Result</th></tr><tr><td>Chip test with taps on: 6,568 PCM packets and 4,306 spectrum packets decoded from the pins, all bit-exact; all 576 spectrum words and all 8 microphone groups seen</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Chip output identical with taps on, off and not built (same cycle counts)</td><td>Icarus, Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>5 deliberately broken tap variants, each caught</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Other configurations: expected outputs byte-identical before and after</td><td>Icarus</td><td><span class="tag ok">pass</span></td></tr><tr><td>Lint, 0 warnings</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Synthesis at 45 nm: +3,414 µm² (+0.86%), flop-to-flop slack unchanged at +0.85 ns</td><td>Design Compiler</td><td><span class="tag ok">pass</span></td></tr><tr><td>Gate-level simulation, taps off</td><td>VCS</td><td><span class="tag ok">pass</span></td></tr><tr><td>Gate-level simulation with a tap on</td><td></td><td><span class="tag todo">not run</span></td></tr><tr><td>65 nm synthesis and place and route</td><td></td><td><span class="tag todo">not run</span></td></tr><tr><td>Spectra per map (about 7, calculated)</td><td></td><td><span class="tag todo">not run</span> not measured</td></tr><tr><td>FPGA board</td><td></td><td>not applicable: taps are not built on the FPGA</td></tr></table></div>
-<p class="note">Open choices: 2 or 4 data pins; whether the tap needs its own clock pin; what the fourth select code does.</p>
+
+<!-- ============================== VERIFICATION ============================== -->
+<section class="page" id="verification" hidden>
+<div class="split">
+  <aside class="side" id="side-tb"></aside>
+  <div>
+    <h2>Verification</h2>
+    <p class="lead">A Python model computes every intermediate value. Each testbench compares the RTL with it bit for bit, and deliberately broken copies of the RTL must fail.</p>
+    <div class="fileinfo" id="info-tb"></div>
+    <table>
+    <tr><th>Check</th><th>What</th><th>Result</th></tr>
+    <tr><td>Full regression</td><td>28 cases: noise scenes, resets in every state, coordinate and bin uploads; every PCM sample, DFT sum, phase and map</td><td><span class="tag ok">28 / 28</span></td></tr>
+    <tr><td>Negative controls</td><td>Broken RTL copies (sign errors, wrong rotations, early sampling…) must each fail a named check</td><td><span class="tag ok">37 / 37 caught</span></td></tr>
+    <tr><td>Chip, pins only</td><td><code>tb_chip_pins</code>: first packet exact, with registers powered up as 0s, 1s and 3 random patterns</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>X propagation</td><td>Every register X at start: packet exact, pins never X after reset</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Live microphones</td><td>A PDM word every 32 clocks that never waits: frames contiguous, map exact</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Uploads</td><td>41 framed requests in 31 scenarios; corrupted, truncated and back-to-back frames rejected and counted</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Dividers</td><td>UART ÷50/64/200, mic clock ÷22/24/62: first map exact</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Scan</td><td>Shift and capture on the 65 nm netlist of the UART block; full chip: scan rule check, 0 violations</td><td><span class="tag ok">pass</span> · <span class="tag todo">full-chain shift sim: to do</span></td></tr>
+    <tr><td>Gate level</td><td>Same pins bench on the synthesized netlist: same packet, same 3,109,674 cycles</td><td><span class="tag ok">pass</span> 45 nm · <span class="tag todo">65 nm routed: to do</span></td></tr>
+    <tr><td>FPGA system</td><td>Mics → FPGA → chip RTL, and the camera alone on the Zynq board</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Not done</td><td>SDF-annotated gate-level sim, equivalence check, IR drop</td><td><span class="tag todo">open</span></td></tr>
+    </table>
+
+    <h3>Waveforms</h3>
+    <div class="figs">
+      <div class="fig wide"><h4>Microphone bits to samples</h4><p>One microphone: the sound (grey), its 1-bit PDM stream at 3.072 MHz, and the decimator's 192 kS/s output (16 bits per 16 PDM bits).</p><div id="wv-pdm"></div></div>
+      <div class="fig"><h4>The 18 bins</h4><p>Spectrum of one 512-sample frame (three tones plus noise). The chip only computes the 18 marked bins.</p><div id="wv-spec"></div></div>
+      <div class="fig"><h4>The map</h4><p>Power over the 441 directions for the same frame; the ring is the true source (12°, −9°).</p><div id="wv-map"></div></div>
+      <div class="fig wide"><h4>Scan chain, simulated on the 65 nm netlist</h4><p>UART block (106 flops): a 16-bit pattern on <code>scan_in</code> comes out of <code>scan_out</code> exactly 106 clocks later.</p><img src="assets/scan-chain-v1/uart-shift.png" alt="Scan shift waveform" loading="lazy"></div>
+    </div>
+  </div>
+</div>
 </section>
-<section class="page" id="d-coord" hidden>
-<h2>4. Coordinate upload: framing, checksum, timeout, counters</h2>
-<div class="card"><p><b>Decision.</b> Keep microphone coordinate upload, and make a damaged request get rejected instead of written. <b>Why.</b> A wrong coordinate does not crash anything; it quietly degrades every map. <b>Cost.</b> 42 flip-flops (+0.25%).</p></div>
-<div class="wrap"><svg class="diagram" viewBox="0 0 560 196" role="img" aria-label="Coordinate request layout before and after" style="max-width:560px"><defs><marker id="ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="dah"/></marker></defs><text x="0" y="14" text-anchor="start" class="dt" >Before: raw bytes, nothing to check</text><rect x="0" y="20" width="44" height="32" rx="4" class="db" /><text x="22.0" y="41" text-anchor="middle" class="da" >mic</text><rect x="46" y="20" width="134" height="32" rx="4" class="db" /><text x="113.0" y="41" text-anchor="middle" class="da" >x</text><rect x="182" y="20" width="134" height="32" rx="4" class="db" /><text x="249.0" y="41" text-anchor="middle" class="da" >y</text><rect x="318" y="20" width="134" height="32" rx="4" class="db" /><text x="385.0" y="41" text-anchor="middle" class="da" >z</text><text x="0" y="82" text-anchor="start" class="dt" >After: start byte and check byte (15 bytes)</text><rect x="0" y="88" width="44" height="32" rx="4" class="dfill" /><text x="22.0" y="109" text-anchor="middle" class="dtw" >A5</text><rect x="46" y="88" width="44" height="32" rx="4" class="db" /><text x="68.0" y="109" text-anchor="middle" class="da" >mic</text><rect x="92" y="88" width="134" height="32" rx="4" class="db" /><text x="159.0" y="109" text-anchor="middle" class="da" >x</text><rect x="228" y="88" width="134" height="32" rx="4" class="db" /><text x="295.0" y="109" text-anchor="middle" class="da" >y</text><rect x="364" y="88" width="134" height="32" rx="4" class="db" /><text x="431.0" y="109" text-anchor="middle" class="da" >z</text><rect x="500" y="88" width="44" height="32" rx="4" class="dfill" /><text x="522.0" y="109" text-anchor="middle" class="dtw" >CRC</text><text x="0" y="150" text-anchor="start" class="dt" >After: restore built-in coordinates (3 bytes)</text><rect x="0" y="156" width="44" height="32" rx="4" class="dfill" /><text x="22.0" y="177" text-anchor="middle" class="dtw" >A5</text><rect x="46" y="156" width="44" height="32" rx="4" class="db" /><text x="68.0" y="177" text-anchor="middle" class="da" >FF</text><rect x="92" y="156" width="44" height="32" rx="4" class="dfill" /><text x="114.0" y="177" text-anchor="middle" class="dtw" >CRC</text></svg></div>
-<div class="wrap"><svg class="diagram" viewBox="0 0 730 134" role="img" aria-label="What one lost byte does before and after" style="max-width:730px"><defs><marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="dah"/></marker></defs><text x="0" y="38" text-anchor="start" class="dt" >Before</text><rect x="70" y="14" width="158" height="36" rx="4" class="dok" /><text x="149" y="37" text-anchor="middle" class="da" >request 1</text><rect x="234" y="14" width="158" height="36" rx="4" class="dbad" /><text x="313" y="37" text-anchor="middle" class="da" >request 2: one byte lost</text><rect x="398" y="14" width="158" height="36" rx="4" class="dbad" /><text x="477" y="37" text-anchor="middle" class="da" >request 3: read out of step</text><rect x="562" y="14" width="158" height="36" rx="4" class="dbad" /><text x="641" y="37" text-anchor="middle" class="da" >request 4: read out of step</text><text x="70" y="66" text-anchor="start" class="da" >wrong values written to wrong microphones, silently</text><text x="0" y="100" text-anchor="start" class="dt" >After</text><rect x="70" y="76" width="158" height="36" rx="4" class="dok" /><text x="149" y="99" text-anchor="middle" class="da" >request 1</text><rect x="234" y="76" width="158" height="36" rx="4" class="dwarn" /><text x="313" y="99" text-anchor="middle" class="da" >request 2: rejected, counted</text><rect x="398" y="76" width="158" height="36" rx="4" class="dok" /><text x="477" y="99" text-anchor="middle" class="da" >request 3</text><rect x="562" y="76" width="158" height="36" rx="4" class="dok" /><text x="641" y="99" text-anchor="middle" class="da" >request 4</text><text x="70" y="128" text-anchor="start" class="da" >nothing wrong is written; the host sees the rejected count rise and resends</text></svg></div>
-<h3>Acknowledgement in every map packet</h3>
-<div class="wrap"><svg class="diagram" viewBox="0 0 722 66" role="img" aria-label="Status byte of each map packet: the five formerly unused bits now carry the counters" style="max-width:722px"><defs><marker id="ah7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="dah"/></marker></defs><rect x="0" y="10" width="88" height="34" rx="4" class="dfill" /><text x="44" y="32" text-anchor="middle" class="dtw" >rejected</text><text x="44" y="60" text-anchor="middle" class="da" >bit 7</text><rect x="90" y="10" width="88" height="34" rx="4" class="dfill" /><text x="134" y="32" text-anchor="middle" class="dtw" >rejected</text><text x="134" y="60" text-anchor="middle" class="da" >bit 6</text><rect x="180" y="10" width="88" height="34" rx="4" class="dfill" /><text x="224" y="32" text-anchor="middle" class="dtw" >accepted</text><text x="224" y="60" text-anchor="middle" class="da" >bit 5</text><rect x="270" y="10" width="88" height="34" rx="4" class="dfill" /><text x="314" y="32" text-anchor="middle" class="dtw" >accepted</text><text x="314" y="60" text-anchor="middle" class="da" >bit 4</text><rect x="360" y="10" width="88" height="34" rx="4" class="dfill" /><text x="404" y="32" text-anchor="middle" class="dtw" >accepted</text><text x="404" y="60" text-anchor="middle" class="da" >bit 3</text><rect x="450" y="10" width="88" height="34" rx="4" class="db" /><text x="494" y="32" text-anchor="middle" class="da" >protocol error</text><text x="494" y="60" text-anchor="middle" class="da" >bit 2</text><rect x="540" y="10" width="88" height="34" rx="4" class="db" /><text x="584" y="32" text-anchor="middle" class="da" >overrun</text><text x="584" y="60" text-anchor="middle" class="da" >bit 1</text><rect x="630" y="10" width="88" height="34" rx="4" class="db" /><text x="674" y="32" text-anchor="middle" class="da" >clipped</text><text x="674" y="60" text-anchor="middle" class="da" >bit 0</text></svg></div>
-<p class="note">A half-sent request is dropped after 4 byte times. The map packet is byte-identical to the one tested on the board until a request is sent.</p>
-<h3>Verification record</h3>
-<div class="wrap"><table><tr><th>Check</th><th>Tool</th><th>Result</th></tr><tr><td>Decoder alone: valid, corrupted, truncated, out-of-range and back-to-back requests</td><td>Icarus, Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Whole chip with live microphones: 41 requests across 31 scenarios, written values and counters checked</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Check byte, by enumeration on 15-byte requests: every 1, 2 and 3-bit error and every burst up to 8 bits caught</td><td>Python</td><td><span class="tag ok">pass</span> a random request passes 1 time in 256</td></tr><tr><td>5 deliberately broken variants (check ignored, no timeout, and others), each caught</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Full regression on the combined branch: 31 of 31 cases, 48 of 48 broken variants caught</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Map packet CRC-16 over a status byte with non-zero counters; host reader parses it and drops a corrupted packet</td><td>Verilator, Python</td><td><span class="tag ok">pass</span></td></tr><tr><td>FPGA replay: 8 maps byte-identical to main</td><td>Verilator</td><td><span class="tag ok">pass</span></td></tr><tr><td>Synthesis at 45 nm: +1,008 µm², timing unchanged; gate-level simulation</td><td>Design Compiler, VCS</td><td><span class="tag ok">pass</span></td></tr><tr><td>FPGA board: rebuild and timing on the microphone build</td><td></td><td><span class="tag todo">not run</span> waiting on review of pull request 23</td></tr><tr><td>65 nm synthesis</td><td></td><td><span class="tag todo">not run</span></td></tr></table></div>
+
+<!-- ============================== TAPEOUT ============================== -->
+<section class="page" id="tapeout" hidden>
+<div class="split">
+  <aside class="side" id="side-flow"></aside>
+  <div>
+    <h2>Tapeout</h2>
+    <p class="lead">Run on the course server with last year's kit setup. Screens below are from the final database; nothing from the foundry kit is shown.</p>
+    <div class="fileinfo" id="info-flow"></div>
+    <div class="flow">
+      <div><b>Freeze</b>config → RTL</div><i>→</i>
+      <div><b>Design Compiler</b>synthesis + scan</div><i>→</i>
+      <div><b>Innovus</b>pads, place, CTS, route</div><i>→</i>
+      <div><b>Fill</b>poly/diffusion, metal</div><i>→</i>
+      <div><b>Calibre</b>DRC, antenna, bond, LVS</div><i>→</i>
+      <div><b>Upload</b>GDS + reports</div>
+    </div>
+    <div class="shots" id="shots"></div>
+
+    <h3>Signoff</h3>
+    <table>
+    <tr><th>Check</th><th>Result</th><th></th></tr>
+    <tr><td>Setup / hold, 98.304 MHz</td><td>+0.013 ns / +0.046 ns</td><td><span class="tag ok">met</span></td></tr>
+    <tr><td>Core utilization</td><td>337,418 µm² of logic in 434,017 µm² (78%), 213 pF decap</td><td></td></tr>
+    <tr><td>DRC</td><td>616: the 613 waived last year, plus 3 metal-2 density</td><td><span class="tag warn">fixing</span></td></tr>
+    <tr><td>Antenna</td><td>0</td><td><span class="tag ok">clean</span></td></tr>
+    <tr><td>Wire bond</td><td>644 (last year 751, same rule types)</td><td><span class="tag warn">waive</span></td></tr>
+    <tr><td>LVS</td><td>Correct</td><td><span class="tag ok">clean</span></td></tr>
+    <tr><td>Scan chain</td><td>One chain of 35,262 flops; rule check clean; full-chain shift not yet simulated</td><td><span class="tag todo">to do</span></td></tr>
+    </table>
+    <p class="note">The density errors are three 75 µm windows of metal 2 at ~9% in the middle of the core; the fill spacing is being reduced.</p>
+  </div>
+</div>
 </section>
-<section class="page" id="d-scan" hidden>
-<h2>1. Scan chain: every flip-flop, on dedicated pins</h2>
-<div class="card"><p><b>Decision.</b> Replace each flip-flop with a TSMC scan flop (the mux is inside the cell) and let Design Compiler link them into one chain, with its own clock, data and mode pins. The debug taps are removed. <b>Why.</b> Scan sets and reads every register in one snapshot; the taps only watched two points. <b>Cost.</b> UART +12.9%; full chip about +4.7%.</p></div>
-<h3>UART transmitter</h3>
-<div class="wrap"><table><tr><th>TSMC 65 nm LP, slow corner</th><th>Without scan</th><th>With scan</th></tr><tr><td>Cell area</td><td>1,484 µm²</td><td>1,675 µm² (+12.9%)</td></tr><tr><td>Flip-flops</td><td>106</td><td>106, all scan flops, one chain of 106</td></tr><tr><td>Setup slack at 98.304 MHz</td><td>+5.28 ns</td><td>+5.28 ns</td></tr></table></div>
-<div class="wrap"><table><tr><th>Test (pins only, synthesized netlist)</th><th>Steps</th><th>Result</th></tr><tr><td>1. Shift</td><td>Flush with 0s; send the 16-bit pattern B38F</td><td>B38F comes out after exactly 106 clocks</td></tr><tr><td>2. Capture from 1s</td><td>Load 1s; one normal clock with the UART reset on; unload</td><td>Reset state: 9 ones</td></tr><tr><td>3. Capture from 0s</td><td>Load 0s; the same clock; unload</td><td>The same 9 ones</td></tr></table></div>
-<p class="note">Tests 2 and 3 together show that every flop takes its value from the logic: a flop that kept what was loaded would read differently in the two. The 9 ones are the transmit register's idle-high bits; its tenth bit is always 1, so synthesis replaced it with a constant.</p>
-<figure class="shot"><img src="assets/scan-chain-v1/uart-shift.png" alt="Waveform of the flush and shift phases: B38F on scan_in reappears on scan_out" width="1852" height="356" loading="lazy"><figcaption><b>Test 1.</b> The pattern on <code>scan_in</code> reappears on <code>scan_out</code> 106 clocks later; <code>received</code> = <code>sent</code> = B38F, 10 ones in and 10 out.</figcaption></figure>
-<figure class="shot"><img src="assets/scan-chain-v1/uart-capture-ones.png" alt="Waveform of load with 1s, capture and unload" width="1852" height="356" loading="lazy"><figcaption><b>Test 2.</b> 106 ones loaded; one capture clock (<code>scan_en</code> low, <code>rst</code> high); 9 ones unloaded.</figcaption></figure>
-<figure class="shot"><img src="assets/scan-chain-v1/uart-capture-zeros.png" alt="Waveform of load with 0s, capture and unload" width="1852" height="356" loading="lazy"><figcaption><b>Test 3.</b> 0 ones loaded; the same capture; 9 ones unloaded again.</figcaption></figure>
-<h3>Verification record</h3>
-<div class="wrap"><table><tr><th>Check</th><th>Tool</th><th>Result</th></tr><tr><td>Synthesis with scan: 0 scan rule violations, 106 valid scan cells</td><td>Design Compiler</td><td><span class="tag ok">pass</span></td></tr><tr><td>Shift and capture tests on the netlist with the TSMC cell models</td><td>Xcelium</td><td><span class="tag ok">pass</span></td></tr><tr><td>Fault coverage estimate</td><td></td><td><span class="tag todo">not run</span> the estimator did not start</td></tr><tr><td>Place and route; Calibre DRC</td><td></td><td><span class="tag todo">not run</span></td></tr></table></div>
-<h3>Full chip</h3>
-<div class="wrap"><svg class="diagram" viewBox="0 0 760 116" role="img" aria-label="Area cost of debug taps, scan estimate and synthesized scan" style="max-width:760px"><text x="0" y="25" text-anchor="start" class="dt">Debug taps</text><rect x="150" y="8" width="15.5" height="24" rx="4" class="dfill"/><text x="173" y="25" text-anchor="start" class="da">+0.86% (45 nm)</text><text x="0" y="63" text-anchor="start" class="dt">Scan, estimate</text><rect x="150" y="46" width="450" height="24" rx="4" class="dbad"/><text x="608" y="63" text-anchor="start" class="da">+25% (every flop)</text><text x="0" y="101" text-anchor="start" class="dt">Scan, synthesized</text><rect x="150" y="84" width="79" height="24" rx="4" class="dfill"/><text x="237" y="101" text-anchor="start" class="da">+4.4% (65 nm; rule check open)</text></svg></div>
-<ul>
-<li><b>Taps.</b> Two read-only taps: after the decimator (PCM) and after the DFT (spectrum). +0.86% area.</li>
-<li><b>The chip is 80% flip-flops</b> (34,846 × 6.84 µm² of 299,260 µm²). A scan flop is 9.00 µm², so scanning every flop was estimated at +25%.</li>
-<li><b>Synthesized: +4.4%</b> (312,544 µm²). Most flops already form shift registers (the storage rings), so Design Compiler makes only the first flop of each a scan flop and shifts through the rest: 7,400 scan flops, 27,446 reached through existing shifts.</li>
-<li><b>How.</b> Scan steps added to the synthesis script: compile with scan flops, name the scan pins, insert one chain, check. An earlier version used 4 chains; they saved no area or routing.</li>
-<li><b>Rule check passes.</b> A <code>test_mode</code> pin holds the 10 clock gates open during a test, so the 32,817 flops behind them are reachable. All 35,252 flops of the current design are in the chain.</li>
-<li><b>Pins.</b> <code>scan_clk</code>, <code>scan_in</code>, <code>scan_out</code>, <code>scan_en</code>, <code>test_mode</code>. Shared only with the divider load below, which is off during a test.</li>
-<li><b>Not run yet.</b> Shifting the full chain in simulation; shifting the state out, editing it, and running on from it.</li>
-</ul>
+
+<!-- ============================== RESULTS ============================== -->
+<section class="page" id="results" hidden>
+<h2>Results</h2>
+<p class="lead">Simulated, from the bit-exact model of this chip. Silicon results come after bring-up.</p>
+<table>
+<tr><th>Measure</th><th class="n">Value</th></tr>
+<tr><td>Beam width (−3 dB)</td><td class="n">3.2°</td></tr>
+<tr><td>Two sources resolved</td><td class="n">6° apart</td></tr>
+<tr><td>Per-mic SNR for 80% detection, broadband source</td><td class="n">−10.4 dB</td></tr>
+<tr><td>… discharge-like pulses</td><td class="n">−5.7 dB</td></tr>
+<tr><td>… one tone</td><td class="n">−4.4 dB</td></tr>
+<tr><td>Partial discharge at 5 m on the ground, 1 s average</td><td class="n">94% detected</td></tr>
+</table>
+<p class="note">Detection: map peak above a threshold set for 1% false alarms and within 3° of the source; mean over 5 noise environments (independent, rotor, wind, diffuse, rotor + motor whine), 192 scenes each.</p>
 </section>
-<section class="page" id="d-settings" hidden>
-<h2>2. What can be changed after the chip is made</h2>
-<div class="card"><p><b>Decision.</b> Make the settings most likely to be wrong changeable, with today's values as defaults. With nothing loaded, the chip behaves as before. <b>Why.</b> If the chip has to run slower than 98.304 MHz, the divider can still give the microphones 3.072 MHz (73.728 MHz ÷ 24), so the bins keep their frequencies.</p></div>
-<h3>Can be loaded</h3>
-<div class="wrap"><table><tr><th>Setting</th><th>Default</th><th>Range</th><th>Loaded over</th></tr>
-<tr><td>Microphone clock divider</td><td>÷32 (3.072 MHz)</td><td>÷22 to ÷62, even</td><td>Scan pins, 16 bits</td></tr>
-<tr><td>UART divider</td><td>÷107 (918.7 kbaud)</td><td>÷16 to ÷1023</td><td>Same 16 bits</td></tr>
-<tr><td>Frequency bins, 18 slots</td><td>20.2 to 39.4 kHz</td><td>Bins 1 to 255, 375 Hz apart</td><td>UART</td></tr>
-<tr><td>Microphone positions</td><td>0.20 m spiral</td><td>Any flat array of up to 32</td><td>UART</td></tr></table></div>
-<p class="note">A divider load restarts the camera and returns the bins and positions to their defaults, so load the dividers first. Reset restores every default.</p>
-<h3>Fixed once made</h3>
-<div class="wrap"><table><tr><th>Setting</th><th>Value</th><th>State</th></tr>
-<tr><td>Accumulator width</td><td>23 bits</td><td><span class="tag ok">decided</span></td></tr>
-<tr><td>Window, decimation</td><td>Hann, ÷16</td><td><span class="tag ok">decided</span></td></tr>
-<tr><td>Samples per map</td><td>512</td><td><span class="tag warn">checking 1024</span> 512 beat 256 by 6 to 7 dB on discharge-like pulses</td></tr>
-<tr><td>Number of bins</td><td>18</td><td><span class="tag todo">open</span> can use fewer, never more</td></tr>
-<tr><td>Number of microphones</td><td>32</td><td><span class="tag todo">open</span> can use fewer, never more</td></tr>
-<tr><td>Directions</td><td>441 (±30° in 3° steps)</td><td><span class="tag todo">to confirm</span></td></tr></table></div>
-<h3>Verification record</h3>
-<div class="wrap"><table><tr><th>Check</th><th>Tool</th><th>Result</th></tr>
-<tr><td>Full chip, default dividers: first map exact, 2,657 bytes</td><td>ModelSim</td><td><span class="tag ok">pass</span></td></tr>
-<tr><td>UART ÷50, ÷64, ÷200 and microphone clock ÷24, ÷62, ÷22: first map exact</td><td>ModelSim</td><td><span class="tag ok">pass</span></td></tr>
-<tr><td>Out-of-range values, and 500 stray <code>scan_clk</code> pulses with <code>scan_in</code> low: defaults kept</td><td>ModelSim</td><td><span class="tag ok">pass</span></td></tr>
-<tr><td>Full chip, one bin uploaded while running: only that bin changes</td><td>ModelSim</td><td><span class="tag ok">pass</span></td></tr>
-<tr><td>Bin and position uploads, restore and reset: maps exact (4 to 6 microphone versions)</td><td>ModelSim</td><td><span class="tag ok">pass</span></td></tr>
-<tr><td>65 nm synthesis: 0 errors, timing met with no margin</td><td>Design Compiler</td><td><span class="tag ok">pass</span></td></tr>
-<tr><td>65 nm place and route; DRC and LVS</td><td>Innovus, Calibre</td><td><span class="tag todo">running</span></td></tr>
-<tr><td>Real microphones on <code>mic_clk</code></td><td></td><td><span class="tag todo">not run</span></td></tr></table></div>
+
+<!-- ============================== BRING-UP ============================== -->
+<section class="page" id="bringup" hidden>
+<h2>Bring-up</h2>
+<p class="lead">The chip needs only a clock, a reset and microphones. A Zynq FPGA board (snickerdoodle black) provides all three and reads the maps.</p>
+<ol class="steps">
+<li><b>Power and reset.</b><span>Core and IO supplies up; the FPGA holds <code>rst_n</code> low until its 98.304 MHz clock locks. Scan pins tied low.</span></li>
+<li><b>Heartbeat.</b><span><code>status[0]</code> toggles once per map (~16 Hz square wave) and <code>mic_clk</code> shows 3.072 MHz: the core is running.</span></li>
+<li><b>Scan test.</b><span>Shift a pattern through the 35,262-flop chain and back; then capture and compare a known state.</span></li>
+<li><b>Replay.</b><span>The FPGA plays a recorded PDM stream into the 16 data pins and compares each map packet with the expected bytes, the same test as <code>tb_chip_pins</code>.</span></li>
+<li><b>Uploads.</b><span>Send new bins and positions over <code>uart_rx</code>; the next packet's accepted count must rise by one.</span></li>
+<li><b>Live microphones.</b><span>Connect the array; locate an ultrasonic speaker on a bench, then a discharge source.</span></li>
+<li><b>If it runs slow.</b><span>Reload the dividers through the scan pins (e.g. 73.728 MHz, mic clock ÷ 24) so the bins keep their frequencies.</span></li>
+</ol>
 </section>
-<section class="page" id="open" hidden>
-<h2>Open</h2>
-<ul>
-<li><b>Number of bins.</b> 12 to 18. A study found 12 bins lose nothing measurable against 18 between 27 and 37 kHz. Fewer bins is the main way to save area.</li>
-<li><b>Default bins.</b> The same study recommends about 27 to 37 kHz instead of 20 to 39 kHz: 1 to 2.5 dB better in flight, about 1.5 dB worse on the ground. Bins can now be uploaded, so this only sets the default.</li>
-<li><b>Microphone count.</b> 32, or 48 with the storage that 12 bins would free. 48 needs more data pins.</li>
-<li><b>Samples per map.</b> 512, with 1024 being compared.</li>
-<li><b>Core size.</b> The design with programmable bins would fill the 0.434 mm² core to about 93%. Either the core grows (0.468 mm² on trial) or the bin count drops.</li>
-<li><b>Hold-fixing cost.</b> Delay cells took the core from 74% to 90% full in the last finished run.</li>
-<li><b>Timing margin.</b> None at synthesis. Place and route of the current design is running.</li>
-<li><b>Pad wrapper and FPGA bridge</b> still use <code>pdm_sync</code> and need to change to <code>mic_clk</code>.</li>
-</ul>
-<h3>Earlier decisions to confirm</h3>
-<ul>
-<li><b>Map scale</b> 32 to 40 fraction bits: in main; the FPGA still uses 32, so board and chip report on different scales. <a href="#d-map-scale">Details</a></li>
-<li><b>Sample delay</b> 8 to 12 clocks: in main; not yet checked against real microphone timing. <a href="#d-sample-delay">Details</a></li>
-<li><b>Coordinate upload</b> framing, checksum, timeout, counters: in main. <a href="#d-coord">Details</a></li>
-</ul>
+
+<!-- ============================== HISTORY ============================== -->
+<section class="page" id="history" hidden>
+<h2>History</h2>
+<p class="lead">One line per change to the design, newest first. Earlier review pages: <a href="decisions.html">decision records</a>, <a href="archive.html">archive</a>.</p>
+<ul class="hist" id="hist"></ul>
 </section>
+
 </main>
-<div id="tip"></div>
-<script src="decisions/map-scale-data.js?v=2"></script>
-<script src="decisions/map-scale.js?v=4"></script>
-<script>
-(function(){
-  const pages=[...document.querySelectorAll('section.page')],tabs=[...document.querySelectorAll('nav.tabs a[data-page]')];
-  function show(){
-    const id=location.hash.slice(1),page=pages.find(p=>p.id===id)||pages[0];
-    pages.forEach(p=>{p.hidden=p!==page;});
-    tabs.forEach(a=>a.classList.toggle('on',a.dataset.page===page.id));
-    window.scrollTo(0,0);
-  }
-  window.addEventListener('hashchange',show);show();
-})();
-</script>
+<footer>LMCA acoustic camera · UCSB ECE capstone with Lockheed Martin · Updated 2026-12-23</footer>
+<div class="lightbox" id="lightbox"><img alt=""></div>
+<script src="site-data.js?v=1"></script>
+<script src="site.js?v=1"></script>
 </body>
 </html>
