@@ -232,10 +232,10 @@ function miniWave(){
 /* ---------- layout pictures ---------- */
 const SW=c=>`<span style="display:inline-block;width:9px;height:9px;background:${c};margin:0 3px 0 8px;border-radius:2px"></span>`;
 const SHOTS=[
- {src:'assets/site/layout-routed.png',hero:1,cap:'Finished chip in Innovus: 1 × 1 mm, 48 pads, seal ring, routed core with metal fill.'},
- {src:'assets/site/layout-modules.png',cap:'Cells coloured by RTL block.',html:`Cells coloured by RTL block:${SW('#2030ff')}spectrum rings${SW('#ff2020')}DFT/DAS arithmetic, control${SW('#1a8a1a')}positions, bins${SW('#e8e800')}decimator${SW('#ff00ff')}UART${SW('#00e0e0')}serializer, divider load`},
+ {src:'assets/site/layout-routed.png?v=8',hero:1,cap:'Finished chip in Innovus: 1 × 1 mm, 48 pads, seal ring, routed core with metal fill.'},
+ {src:'assets/site/layout-modules.png?v=8',cap:'Cells coloured by RTL block.',html:`Cells coloured by RTL block:${SW('#2030ff')}spectrum rings${SW('#ff2020')}DFT/DAS arithmetic, control${SW('#1a8a1a')}positions, bins${SW('#e8e800')}decimator${SW('#ff00ff')}UART${SW('#00e0e0')}serializer, divider load`},
  {pads:1,cap:'Pad ring, from the placed pads in the final database.',html:`Pad ring, drawn from the placed pads in the final database:${SW('#1f8a83')}input${SW('#7a4fd8')}output${SW('#c9832b')}core supply${SW('#8a6a4a')}IO supply`},
- {src:'assets/site/layout-closeup.png',cap:'Close-up of placed cells and routing in the middle of the core (about 40 µm across).'},
+ {src:'assets/site/layout-closeup.png?v=8',cap:'Close-up of placed cells and routing in the middle of the core (about 40 µm across).'},
 ];
 function initShots(){
   const el=$('#shots'),hero=$('#hero-img'),ovl=$('#ov-layout');
