@@ -280,6 +280,8 @@ function floorplanSVG(){
 
 /* ---------- history ---------- */
 const HIST=[
+ ['2026-12-23','Final layout run','Metal 2 and 3 filled closer to the wires (density errors gone, DRC back to last year\'s 613), 0.1 ns hold margin, router keeps the wide clock rule.'],
+ ['2026-12-23','Clock pad moved','clk now sits between a VDD and a VSS pad, away from rst_n (mentor review).'],
  ['2026-12-23','Bins evenly spaced','Bin 63 replaces 62: no measurement shows the assumed 24 kHz motor whine, and the drone is unknown.'],
  ['2026-12-22','Default array kept','Layout study (15 layouts × 6 sizes, then the bit-exact model): the 0.20 m spiral stays; the best alternative gained only 0.2–0.7 dB.'],
  ['2026-12-19','Full chip finished','Seal ring, decap, metal and poly fill; DRC, antenna, wire-bond and LVS runs; first GDS uploaded.'],

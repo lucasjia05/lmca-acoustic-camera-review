@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LMCA: a programmable acoustic camera chip</title>
-<link rel="stylesheet" href="site.css?v=5">
+<link rel="stylesheet" href="site.css?v=7">
 <script>try{var m=localStorage.getItem("lmca-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=m}catch(e){}</script>
 </head>
 <body>
@@ -39,7 +39,7 @@
       <div class="stat"><b>98.3 MHz</b><span>one clock domain</span></div>
       <div class="stat"><b>~32 maps/s</b><span>UART, 921.6 kbaud</span></div>
       <div class="stat"><b>35,262</b><span>flip-flops, one scan chain</span></div>
-      <div class="stat"><b>0.434 mm²</b><span>core, 78% logic</span></div>
+      <div class="stat"><b>0.434 mm²</b><span>core, 87% logic</span></div>
     </div>
   </div>
   <div class="hero-img" id="hero-img"></div>
@@ -77,7 +77,7 @@
   <div class="card">
     <h3>Tapeout</h3>
     <div class="fig" id="ov-layout"></div>
-    <ul><li>Design Compiler → Innovus → fill → Calibre on the course server</li><li>LVS clean, antenna clean, timing met; DRC density fix in progress</li></ul>
+    <ul><li>Design Compiler → Innovus → fill → Calibre on the course server</li><li>LVS clean, antenna clean, timing met; DRC down to last year's waived IO-cell results</li></ul>
     <a class="go" href="#tapeout">Layout and signoff →</a>
   </div>
 </div>
@@ -123,9 +123,9 @@
 <tr><td class="k">Process</td><td>TSMC 65 nm LP, 9 metal layers</td></tr>
 <tr><td class="k">Die, core</td><td>1 × 1 mm with pads and seal ring; core 658.8 µm square (0.434 mm²)</td></tr>
 <tr><td class="k">Clock</td><td>98.304 MHz, one domain, 10 clock gates<details><summary></summary><div>98.304 MHz = 32 × 3.072 MHz, so every microphone clock period is a whole number of chip clocks. If the chip runs slower, the microphone divider can be reloaded (e.g. 73.728 MHz ÷ 24).</div></details></td></tr>
-<tr><td class="k">Cells</td><td>327,864 µm² after synthesis; 78% of the core after place and route</td></tr>
+<tr><td class="k">Cells</td><td>327,788 µm² after synthesis; 87% of the core after place and route (hold buffers included)</td></tr>
 <tr><td class="k">Storage</td><td>Flip-flops only: two spectrum rings of 576 × 23 bits, no SRAM</td></tr>
-<tr><td class="k">Timing</td><td>Setup +0.013 ns, hold +0.046 ns at 98.304 MHz after routing</td></tr>
+<tr><td class="k">Timing</td><td>98.304 MHz after routing: setup +0.043 ns, hold ≥ +0.091 ns</td></tr>
 <tr><td class="k">Test</td><td>One scan chain through all 35,262 flip-flops, on its own pins</td></tr>
 <tr><td class="k">Power</td><td>Estimate ≤ 13 mW (45 nm stand-in); not yet measured in 65 nm</td></tr>
 </table>
@@ -171,7 +171,7 @@
     <table>
     <tr><th>Check</th><th>What</th><th>Result</th></tr>
     <tr><td>Full regression</td><td>28 cases: noise scenes, resets in every state, coordinate and bin uploads; every PCM sample, DFT sum, phase and map</td><td><span class="tag ok">28 / 28</span></td></tr>
-    <tr><td>Negative controls</td><td>Broken RTL copies (sign errors, wrong rotations, early sampling…) must each fail a named check</td><td><span class="tag ok">37 / 37 caught</span></td></tr>
+    <tr><td>Negative controls</td><td>Broken RTL copies (sign errors, wrong rotations, early sampling…) must each fail a named check</td><td><span class="tag ok">43 / 43 caught</span></td></tr>
     <tr><td>Chip, pins only</td><td><code>tb_chip_pins</code>: first packet exact, with registers powered up as 0s, 1s and 3 random patterns</td><td><span class="tag ok">pass</span></td></tr>
     <tr><td>X propagation</td><td>Every register X at start: packet exact, pins never X after reset</td><td><span class="tag ok">pass</span></td></tr>
     <tr><td>Live microphones</td><td>A PDM word every 32 clocks that never waits: frames contiguous, map exact</td><td><span class="tag ok">pass</span></td></tr>
@@ -200,7 +200,7 @@
   <aside class="side" id="side-flow"></aside>
   <div>
     <h2>Tapeout</h2>
-    <p class="lead">Run on the course server with last year's kit setup. Screens below are from the final Innovus database (Dec 19 run).</p>
+    <p class="lead">Run on the course server with last year's kit setup. Layout screens are from the Dec 19 database; the final run (Dec 23) differs only in fill and the order of four north pads.</p>
     <div class="fileinfo" id="info-flow"></div>
     <div class="flow">
       <div><b>Freeze</b>config → RTL</div><i>→</i>
@@ -215,15 +215,15 @@
     <h3>Signoff</h3>
     <table>
     <tr><th>Check</th><th>Result</th><th></th></tr>
-    <tr><td>Setup / hold, 98.304 MHz</td><td>+0.013 ns / +0.046 ns</td><td><span class="tag ok">met</span></td></tr>
-    <tr><td>Core utilization</td><td>337,418 µm² of logic in 434,017 µm² (78%), 213 pF decap</td><td></td></tr>
-    <tr><td>DRC</td><td>616: the 613 waived last year, plus 3 metal-2 density</td><td><span class="tag warn">fixing</span></td></tr>
+    <tr><td>Setup / hold, 98.304 MHz</td><td>+0.043 ns / ≥ +0.091 ns; 51 paths are up to 9 ps inside the 0.1 ns hold margin</td><td><span class="tag ok">met</span></td></tr>
+    <tr><td>Core utilization</td><td>378,785 µm² of logic in 434,017 µm² (87%), the rest decap and filler</td><td></td></tr>
+    <tr><td>DRC</td><td>613, all inside the foundry IO cells: the same set waived last year</td><td><span class="tag ok">waivable</span></td></tr>
     <tr><td>Antenna</td><td>0</td><td><span class="tag ok">clean</span></td></tr>
-    <tr><td>Wire bond</td><td>644 (last year 751, same rule types)</td><td><span class="tag warn">waive</span></td></tr>
+    <tr><td>Wire bond</td><td>549 (last year 751, same rule types)</td><td><span class="tag warn">waive</span></td></tr>
     <tr><td>LVS</td><td>Correct</td><td><span class="tag ok">clean</span></td></tr>
     <tr><td>Scan chain</td><td>One chain of 35,262 flops; rule check clean; full-chain shift not yet simulated</td><td><span class="tag todo">to do</span></td></tr>
     </table>
-    <p class="note">The density errors are three 75 µm windows of metal 2 at ~9% in the middle of the core; the fill spacing is being reduced.</p>
+    <p class="note">Metal 2 and then metal 3 fell under the density rule in the core; filling closer to the wires (0.6 µm) cleared both.</p>
   </div>
 </div>
 </section>
@@ -267,9 +267,9 @@
 </section>
 
 </main>
-<footer>LMCA acoustic camera · UCSB ECE capstone with Lockheed Martin · Updated 2026-12-23</footer>
+<footer>LMCA acoustic camera · UCSB ECE capstone with Lockheed Martin · Updated 2026-12-24</footer>
 <div class="lightbox" id="lightbox"><img alt=""></div>
-<script src="site-data.js?v=5"></script>
-<script src="site.js?v=5"></script>
+<script src="site-data.js?v=7"></script>
+<script src="site.js?v=7"></script>
 </body>
 </html>
