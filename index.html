@@ -38,7 +38,7 @@
       <div class="stat"><b>441</b><span>directions, ±30° in 3°</span></div>
       <div class="stat"><b>98.3 MHz</b><span>one clock domain</span></div>
       <div class="stat"><b>~32 maps/s</b><span>UART, 921.6 kbaud</span></div>
-      <div class="stat"><b>35,262</b><span>flip-flops, one scan chain</span></div>
+      <div class="stat"><b>35,252</b><span>flip-flops, one scan chain</span></div>
       <div class="stat"><b>0.434 mm²</b><span>core, 87% logic</span></div>
     </div>
   </div>
@@ -126,7 +126,7 @@
 <tr><td class="k">Cells</td><td>327,788 µm² after synthesis; 87% of the core after place and route (hold buffers included)</td></tr>
 <tr><td class="k">Storage</td><td>Flip-flops only: two spectrum rings of 576 × 23 bits, no SRAM</td></tr>
 <tr><td class="k">Timing</td><td>98.304 MHz after routing: setup +0.043 ns, hold ≥ +0.091 ns</td></tr>
-<tr><td class="k">Test</td><td>One scan chain through all 35,262 flip-flops, on its own pins</td></tr>
+<tr><td class="k">Test</td><td>One scan chain through all 35,252 flip-flops, on its own pins</td></tr>
 <tr><td class="k">Power</td><td>Estimate ≤ 13 mW (45 nm stand-in); not yet measured in 65 nm</td></tr>
 </table>
 </section>
@@ -221,7 +221,10 @@
     <tr><td>Antenna</td><td>0</td><td><span class="tag ok">clean</span></td></tr>
     <tr><td>Wire bond</td><td>549 (last year 751, same rule types)</td><td><span class="tag warn">waive</span></td></tr>
     <tr><td>LVS</td><td>Correct</td><td><span class="tag ok">clean</span></td></tr>
-    <tr><td>Scan chain</td><td>One chain of 35,262 flops; rule check clean; full-chain shift not yet simulated</td><td><span class="tag todo">to do</span></td></tr>
+    <tr><td>Scan chain</td><td>One chain of 35,252 flops; rule check clean; full-chain shift, capture and state transfer pass on the padded netlist (<code>scan_out</code> is inverted)</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Full map on the final netlist</td><td>With pads, zero delay: packet exact, same cycle count as the RTL. With extracted wire delays: running</td><td><span class="tag todo">running</span></td></tr>
+    <tr><td>Formal equivalence</td><td>Routed chip = synthesized netlist at all 35,261 points. RTL against synthesized: no difference found, 259 points still undecided</td><td><span class="tag todo">running</span></td></tr>
+    <tr><td>Static IR drop</td><td>At most 14 mV on VDD and 13 mV on VSS, at an estimated 35 mW</td><td><span class="tag ok">pass</span></td></tr>
     </table>
     <p class="note">Metal 2 and then metal 3 fell under the density rule in the core; filling closer to the wires (0.6 µm) cleared both.</p>
   </div>
@@ -251,7 +254,7 @@
 <ol class="steps">
 <li><b>Power and reset.</b><span>Core and IO supplies up; the FPGA holds <code>rst_n</code> low until its 98.304 MHz clock locks. Scan pins tied low.</span></li>
 <li><b>Heartbeat.</b><span><code>status[0]</code> toggles once per map (~16 Hz square wave) and <code>mic_clk</code> shows 3.072 MHz: the core is running.</span></li>
-<li><b>Scan test.</b><span>Shift a pattern through the 35,262-flop chain and back; then capture and compare a known state.</span></li>
+<li><b>Scan test.</b><span>Shift a pattern through the 35,252-flop chain (it comes out inverted); then capture and compare a known state.</span></li>
 <li><b>Replay.</b><span>The FPGA plays a recorded PDM stream into the 16 data pins and compares each map packet with the expected bytes, the same test as <code>tb_chip_pins</code>.</span></li>
 <li><b>Uploads.</b><span>Send new bins and positions over <code>uart_rx</code>; the next packet's accepted count must rise by one.</span></li>
 <li><b>Live microphones.</b><span>Connect the array; locate an ultrasonic speaker on a bench, then a discharge source.</span></li>
