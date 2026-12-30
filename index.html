@@ -71,7 +71,7 @@
   <div class="card">
     <h3>Verification</h3>
     <div class="fig" id="ov-wave"></div>
-    <ul><li>Every map checked bit for bit against a Python model</li><li>Pins-only bench runs unchanged on RTL and gate-level netlists</li></ul>
+    <ul><li>Every map checked bit for bit against a Python model</li><li>Full map also exact on the final layout netlist with real wire delays</li></ul>
     <a class="go" href="#verification">Tests and waveforms →</a>
   </div>
   <div class="card">
@@ -127,7 +127,7 @@
 <tr><td class="k">Storage</td><td>Flip-flops only: two spectrum rings of 576 × 23 bits, no SRAM</td></tr>
 <tr><td class="k">Timing</td><td>98.304 MHz after routing: setup +0.043 ns, hold ≥ +0.091 ns</td></tr>
 <tr><td class="k">Test</td><td>One scan chain through all 35,252 flip-flops, on its own pins</td></tr>
-<tr><td class="k">Power</td><td>Estimate ≤ 13 mW (45 nm stand-in); not yet measured in 65 nm</td></tr>
+<tr><td class="k">Power</td><td>Estimate 35 mW (65 nm, final layout, slow-corner view, 20% switching activity assumed)</td></tr>
 </table>
 </section>
 
@@ -177,10 +177,12 @@
     <tr><td>Live microphones</td><td>A PDM word every 32 clocks that never waits: frames contiguous, map exact</td><td><span class="tag ok">pass</span></td></tr>
     <tr><td>Uploads</td><td>41 framed requests in 31 scenarios; corrupted, truncated and back-to-back frames rejected and counted</td><td><span class="tag ok">pass</span></td></tr>
     <tr><td>Dividers</td><td>UART ÷50/64/200, mic clock ÷22/24/62: first map exact</td><td><span class="tag ok">pass</span></td></tr>
-    <tr><td>Scan</td><td>Shift and capture on the 65 nm netlist of the UART block; full chip: scan rule check, 0 violations</td><td><span class="tag ok">pass</span> · <span class="tag todo">full-chain shift sim: to do</span></td></tr>
-    <tr><td>Gate level</td><td>Same pins bench on the synthesized netlist: same packet, same 3,109,674 cycles</td><td><span class="tag ok">pass</span> 45 nm · <span class="tag todo">65 nm routed: to do</span></td></tr>
+    <tr><td>Scan</td><td>On the final netlist with pads: a pattern shifts through all 35,252 flops (it comes out inverted), capture works, and a state moved into a second chip runs on identically for 6,000 clocks</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Gate level</td><td>Same pins bench on the final 65 nm netlist with pads: full map exact, same 3,111,827 cycles as the RTL</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Real wire delays</td><td>The same full map at 98.304 MHz with delays extracted from the layout, slow and fast corners: exact, 0 timing violations</td><td><span class="tag ok">pass</span> both corners</td></tr>
+    <tr><td>Long runs</td><td>14 runs checked against a second integer model: 24 maps in a row, all 18 bins replaced, random resets and uploads; every complete map exact</td><td><span class="tag ok">14 / 14</span></td></tr>
+    <tr><td>Formal equivalence</td><td>Final layout netlist = synthesized netlist at all 35,261 points. Synthesized = RTL at 34,998 of 35,257; the tool could not decide the other 259, and found no difference</td><td><span class="tag ok">pass</span> · <span class="tag warn">259 undecided</span></td></tr>
     <tr><td>FPGA system</td><td>Mics → FPGA → chip RTL, and the camera alone on the Zynq board</td><td><span class="tag ok">pass</span></td></tr>
-    <tr><td>Not done</td><td>SDF-annotated gate-level sim, equivalence check, IR drop</td><td><span class="tag todo">open</span></td></tr>
     </table>
 
     <h3>Waveforms</h3>
@@ -222,8 +224,8 @@
     <tr><td>Wire bond</td><td>549 (last year 751, same rule types)</td><td><span class="tag warn">waive</span></td></tr>
     <tr><td>LVS</td><td>Correct</td><td><span class="tag ok">clean</span></td></tr>
     <tr><td>Scan chain</td><td>One chain of 35,252 flops; rule check clean; full-chain shift, capture and state transfer pass on the padded netlist (<code>scan_out</code> is inverted)</td><td><span class="tag ok">pass</span></td></tr>
-    <tr><td>Full map on the final netlist</td><td>With pads, zero delay: packet exact, same cycle count as the RTL. With extracted wire delays: running</td><td><span class="tag todo">running</span></td></tr>
-    <tr><td>Formal equivalence</td><td>Routed chip = synthesized netlist at all 35,261 points. RTL against synthesized: no difference found, 259 points still undecided</td><td><span class="tag todo">running</span></td></tr>
+    <tr><td>Full map on the final netlist</td><td>With pads: packet exact, same cycle count as the RTL, with no delays and with extracted wire delays at the slow and fast corners</td><td><span class="tag ok">pass</span></td></tr>
+    <tr><td>Formal equivalence</td><td>Routed chip = synthesized netlist at all 35,261 points. RTL against synthesized: no difference found, 259 of 35,257 points undecided</td><td><span class="tag warn">259 undecided</span></td></tr>
     <tr><td>Static IR drop</td><td>At most 14 mV on VDD and 13 mV on VSS, at an estimated 35 mW</td><td><span class="tag ok">pass</span></td></tr>
     </table>
     <p class="note">Metal 2 and then metal 3 fell under the density rule in the core; filling closer to the wires (0.6 µm) cleared both.</p>
@@ -270,7 +272,7 @@
 </section>
 
 </main>
-<footer>LMCA acoustic camera · UCSB ECE capstone with Lockheed Martin · Updated 2026-12-28</footer>
+<footer>LMCA acoustic camera · UCSB ECE capstone with Lockheed Martin · Updated 2026-12-30</footer>
 <div class="lightbox" id="lightbox"><img alt=""></div>
 <script src="site-data.js?v=8"></script>
 <script src="site.js?v=8"></script>
